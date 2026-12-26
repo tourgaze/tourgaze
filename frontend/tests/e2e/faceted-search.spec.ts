@@ -35,3 +35,17 @@ test('faceted search filters and a preset round-trips', async ({ page, request }
   const saved = await (await request.get('http://localhost:18085/api/filter-presets')).json()
   expect(saved.some((p: any) => p.name === 'Bike rides' && p.query.includes('sport:cycling'))).toBeTruthy()
 })
+
+test('Enter applies every filter that was typed', async ({ page }) => {
+  await page.goto('/tours')
+  const bar = page.locator('input[spellcheck="false"]').first()
+  const chips = page.locator('span.select-none span.truncate')
+  const count = page.locator('p', { hasText: /^\s*\d+ tours?\s*$/ })
+  await bar.fill('year:2000+ sport:cycling')
+  await bar.press('Enter')
+  await expect(chips).toHaveText(['year:2000+', 'sport:cycling'])
+  await expect(bar).toHaveValue('')
+  await expect(count).not.toHaveText(/^\s*0 /)
+
+  await expect(page.getByRole('link', { name: /How to search/ })).toHaveAttribute('href', /doc\/search\.md$/)
+})

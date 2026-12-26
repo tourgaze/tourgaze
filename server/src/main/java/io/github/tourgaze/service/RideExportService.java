@@ -175,11 +175,15 @@ public class RideExportService {
 
 	/**
 	 * Write the library sidecar (rider profiles + full gear list) so recovery can
-	 * restore the user and any gear not attached to a ride.
+	 * restore the user and any gear not attached to a ride. An empty database never
+	 * replaces it: after a lost database that would wipe, on the first start, the
+	 * very file the recovery needs.
 	 */
 	private void writeLibrarySidecar() throws Exception {
 		var users = userRepo.findAll().stream().map(userMapper::toDto).toList();
 		var gear = gearRepo.findAll().stream().map(gearMapper::toDto).toList();
+		if (users.isEmpty() && gear.isEmpty())
+			return;
 		LibraryMetadataDto dto = new LibraryMetadataDto(
 				LibraryMetadataDto.SCHEMA_VERSION, Instant.now(), users, gear);
 		Path file = storage.storeDir().resolve("library.metadata.json");

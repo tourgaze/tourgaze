@@ -563,8 +563,7 @@ function startPlayback() {
     }
 
     // Phase 1 trigger: cursor just entered a break span. Pin the marker,
-    // start the dwell timer, show the popup. ~1 Hz FIT means span point
-    // count ≈ seconds skipped.
+    // start the dwell timer, show the popup.
     const br = breaks.value.find(b => curIdx >= b.fromIdx && curIdx < b.toIdx)
     if (br) {
       activeBreakSpan = { fromIdx: br.fromIdx, toIdx: br.toIdx }
@@ -572,7 +571,8 @@ function startPlayback() {
       activeIndex.value = br.fromIdx
       hoverCoords.value = [pts[br.fromIdx].lon, pts[br.fromIdx].lat]
       playFrac.value = br.fromIdx
-      skipNotice.value = { fromIdx: br.fromIdx, toIdx: br.toIdx, secSkipped: br.points }
+      const from = pts[br.fromIdx].t, to = pts[br.toIdx].t
+      skipNotice.value = { fromIdx: br.fromIdx, toIdx: br.toIdx, secSkipped: from != null && to != null ? to - from : br.points }
       if (skipNoticeTimer) clearTimeout(skipNoticeTimer)
       // Dismiss popup as soon as dwell ends so it dissolves out just as
       // playback resumes. The 600 ms leave fade handled by CSS overlaps the

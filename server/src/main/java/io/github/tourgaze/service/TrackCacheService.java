@@ -9,8 +9,11 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.GZIPOutputStream;
 
@@ -124,6 +127,7 @@ public class TrackCacheService {
 		// GPX/TCX (and Derby-recovered tracks) carry no per-point speed; derive it
 		// from position+time so the chart's speed channel isn't empty for them.
 		List<TrackPoint> raw = withDerivedSpeed(result.points());
+		Instant start = startTime(raw);
 		List<TrackPointDto> fullPoints = raw.stream()
 				.map(p -> new TrackPointDto(
 						Math.round(p.lat() * 1e6) / 1e6,
@@ -132,9 +136,10 @@ public class TrackCacheService {
 						p.hr(),
 						p.speedMs() != null ? Math.round(p.speedMs() * 100.0) / 100.0 : null,
 						p.cadence(),
-						p.power()))
+						p.power(),
+						secondsSince(start, p)))
 				.toList();
-		List<TrackPointDto> chartPoints = buildChartPoints(raw, CHART_POINT_LIMIT);
+		List<TrackPointDto> chartPoints = buildChartPoints(raw, start, CHART_POINT_LIMIT);
 
 		Files.createDirectories(fullCache.getParent());
 		if (fullMissing && !chartOnly) {
@@ -143,6 +148,18 @@ public class TrackCacheService {
 		if (chartMissing) {
 			writeGzipJson(chartCache, chartPoints);
 		}
+		for (Path old : storage.oldCacheFiles(activityId))
+			Files.deleteIfExists(old);
+	}
+
+	private static Instant startTime(List<TrackPoint> points) {
+		return points.stream().map(TrackPoint::time).filter(Objects::nonNull).findFirst().orElse(null);
+	}
+
+	/** Seconds from the start of the track to this point, to 0.1 s; null without a time. */
+	private static Double secondsSince(Instant start, TrackPoint p) {
+		return start == null || p.time() == null ? null
+				: Math.round(Duration.between(start, p.time()).toMillis() / 100.0) / 10.0;
 	}
 
 	/**
@@ -181,7 +198,7 @@ public class TrackCacheService {
 		return out;
 	}
 
-	private List<TrackPointDto> buildChartPoints(List<TrackPoint> raw, int threshold) {
+	private List<TrackPointDto> buildChartPoints(List<TrackPoint> raw, Instant start, int threshold) {
 		if (raw.isEmpty())
 			return List.of();
 
@@ -213,6 +230,7 @@ public class TrackCacheService {
 					p.speedMs() != null ? Math.round(p.speedMs() * 100.0) / 100.0 : null,
 					p.cadence(),
 					p.power(),
+					secondsSince(start, p),
 					idx));
 		}
 		return out;
@@ -290,6 +308,8 @@ public class TrackCacheService {
 		try {
 			Files.deleteIfExists(storage.cacheFile(activityId));
 			Files.deleteIfExists(storage.chartCacheFile(activityId));
+			for (Path old : storage.oldCacheFiles(activityId))
+				Files.deleteIfExists(old);
 		} catch (IOException e) {
 			// Non-fatal: leftover cache files just take up disk; user can
 			// run the cache-purge admin action to clean up.
