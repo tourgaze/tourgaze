@@ -29,10 +29,12 @@ machine; your data never leaves it.
   let the Garmin device auto-scan pick up new `.fit` files. Import pre-fills a
   sensible activity type and **guesses the gear** from your past similar rides.
 - **Browse & filter** with a faceted mini-language:
-  `sport:cycling year:2014..2018 gear:"Race Bike" tag:alpine dist:>50`.
+  `sport:cycling year:2014..2018 gear:"Race Bike" tag:alpine dist:>50`
+  — [all filters](doc/search.md).
 - **English, German and Kurdish** interface, and more languages if you
   [help translate](CONTRIBUTING.md#translations).
-- **Hierarchical tags** (a parent matches all descendants), drag-to-apply, recursive filtering.
+- **Hierarchical tags** (a parent matches all descendants), drag-to-apply, recursive filtering
+  — [how tags work](doc/tags.md).
 - **Gear** (bikes / shoes / …) with per-gear stats and bulk-assign across filtered rides.
 - **Cinematic replay** — drone / helicopter / follow / top-down cameras
   (precomputed, buttery-smooth path; the drone steers by your general direction),
