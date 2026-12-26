@@ -5,8 +5,8 @@
  * name is empty or unknown. Ported in spirit from matrosdms' DynamicIcon.
  */
 import { computed } from 'vue'
-import * as LucideIcons from 'lucide-vue-next'
-import { Tag as TagFallback } from 'lucide-vue-next'
+import * as LucideIcons from '@lucide/vue'
+import { Tag as TagFallback } from '@lucide/vue'
 
 const props = withDefaults(defineProps<{ name?: string | null; size?: number }>(), {
   size: 14,

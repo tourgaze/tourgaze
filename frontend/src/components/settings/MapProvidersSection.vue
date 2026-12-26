@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { push } from 'notivue'
 import { getMapProviders, createMapProvider, updateMapProvider, deleteMapProvider, testMapProvider, type MapProvider } from '@/api/client'
-import { Trash2, Map as MapIcon, Pencil, Check, X, Plus, Wifi, Loader2 } from 'lucide-vue-next'
+import { Trash2, Map as MapIcon, Pencil, Check, X, Plus, Wifi, Loader2 } from '@lucide/vue'
 
 const qc = useQueryClient()
 const { data: providers, isPending } = useQuery({ queryKey: ['map-providers'], queryFn: getMapProviders })

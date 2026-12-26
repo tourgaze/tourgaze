@@ -6,7 +6,7 @@ import { push } from 'notivue'
 import {
   UserCog, Tag as TagIcon, Users, HardDrive, Sliders, Globe, Bike, Map as MapIcon,
   Inbox as InboxIcon, PanelLeftClose, PanelLeftOpen, Medal, MapPinned,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 
 import ProfileSection from '@/components/settings/ProfileSection.vue'
 import InboxSection from '@/components/settings/InboxSection.vue'

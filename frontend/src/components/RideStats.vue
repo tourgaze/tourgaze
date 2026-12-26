@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import type { RideStats } from '@/composables/useRideStats'
 import type { HrZone } from '@/composables/useHrZones'
 import TimeInZone from '@/components/TimeInZone.vue'
-import { Gauge, Mountain, HeartPulse, Zap, Timer, TrendingUp, ChevronDown, ChevronRight, RotateCw } from 'lucide-vue-next'
+import { Gauge, Mountain, HeartPulse, Zap, Timer, TrendingUp, ChevronDown, ChevronRight, RotateCw } from '@lucide/vue'
 
 const props = defineProps<{
   stats: RideStats

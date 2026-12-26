@@ -5,6 +5,14 @@ All notable changes to TourGaze are documented here. Format loosely follows
 
 ## [Unreleased]
 
+### Fixed
+- **Library export broke off** — if a ride existed as both `.fit` and `.gpx` under the same name, "Export" (Settings → Storage) stopped at the second one and left a damaged ZIP. Both now get their own name.
+
+### Changed
+- **Library updates** — Vue 3.5.48, Vite 8.4, maplibre-gl 6.23, VueUse 15, Tailwind 4.3.5; Garmin FIT SDK 21.223, metadata-extractor 2.22 (photo EXIF), jpx 4.0.2 (GPX), MapStruct 1.7. Importing, tracks and the API give the same results as before. `npm audit` reports nothing (Vite 8.3 had a critical advisory; it only concerned the development server, not the app).
+- **Icons** — `lucide-vue-next` was discontinued, now `@lucide/vue`, with many new icons to choose from. Brand logos (GitHub, YouTube, Facebook, …) are no longer part of the set; a tag that used one shows the standard tag icon.
+- **Building from source** needs Node 22.12 or newer (was 20). CI and releases use Node 24.
+
 ## [1.6.1] — 2026-12-26
 
 ### Fixed

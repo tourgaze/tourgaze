@@ -9,6 +9,14 @@ export default defineConfig({
   reporter: 'html',
   use: {
     baseURL: 'http://localhost:5173',
+    // The first-run welcome dialog opens 1.2 s after load and swallows clicks: mark it as seen.
+    storageState: {
+      cookies: [],
+      origins: [{
+        origin: 'http://localhost:5173',
+        localStorage: [{ name: 'tourgaze.welcome.seen.v1', value: 'true' }],
+      }],
+    },
     trace: 'on-first-retry',
     video: 'on-first-retry',
   },

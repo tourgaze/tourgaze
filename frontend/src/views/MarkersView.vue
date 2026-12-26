@@ -8,7 +8,7 @@ import { push } from 'notivue'
 import { getAllMarkers, createMarker, updateMarker, deleteMarker, type Marker } from '@/api/client'
 import { MARKER_CATEGORIES, markerCategory, markerIconSvg } from '@/markerCategories'
 import { rasterStyle } from '@/lib/mapStyle'
-import { Trash2, Pencil, MapPin } from 'lucide-vue-next'
+import { Trash2, Pencil, MapPin } from '@lucide/vue'
 
 const qc = useQueryClient()
 const { data: markers } = useQuery({ queryKey: ['markers', 'all'], queryFn: getAllMarkers })

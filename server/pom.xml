@@ -17,7 +17,7 @@
         <app.vendor>TourGaze</app.vendor>
         <app.description>Local-first FIT file viewer with OpenStreetMap</app.description>
         <jpackage.version>1.0.0</jpackage.version>
-        <mapstruct.version>1.6.3</mapstruct.version>
+        <mapstruct.version>1.7.0</mapstruct.version>
         <bouncycastle.version>1.87</bouncycastle.version>
     </properties>
 
@@ -73,20 +73,20 @@
         <dependency>
             <groupId>com.garmin</groupId>
             <artifactId>fit</artifactId>
-            <version>21.218.0</version>
+            <version>21.223.0</version>
         </dependency>
         <!-- GPX parsing (Garmin/Strava/Komoot exports). jpx is a small, well-maintained
              pure-Java GPX 1.1 reader/writer. -->
         <dependency>
             <groupId>io.jenetics</groupId>
             <artifactId>jpx</artifactId>
-            <version>4.0.1</version>
+            <version>4.0.2</version>
         </dependency>
         <!-- EXIF/GPS extraction for geo-matching ride photos to the track. -->
         <dependency>
             <groupId>com.drewnoakes</groupId>
             <artifactId>metadata-extractor</artifactId>
-            <version>2.21.0</version>
+            <version>2.22.0</version>
         </dependency>
         <!-- EXIF-preserving JPEG rewrite: lets us downscale uploaded photos without
              stripping the GPS/timestamp the geo-matcher needs. -->
@@ -312,7 +312,7 @@
                     <plugin>
                         <groupId>org.codehaus.mojo</groupId>
                         <artifactId>exec-maven-plugin</artifactId>
-                        <version>3.7.0</version>
+                        <version>3.8.0</version>
                         <executions>
                             <!-- AOT cache (JEP 483/514) for the bundled Java 25 runtime.
                                  One training boot (context exits on refresh) records the

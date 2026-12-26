@@ -2,7 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStorage } from '@vueuse/core'
-import { X, ArrowRight, Bike, MountainSnow } from 'lucide-vue-next'
+import { X, ArrowRight, Bike, MountainSnow } from '@lucide/vue'
 
 // First-run onboarding, matros-style: a small overlay shown once per browser
 // that points the user at the first thing worth setting up — their gear.

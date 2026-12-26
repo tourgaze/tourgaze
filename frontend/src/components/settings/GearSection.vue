@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { push } from 'notivue'
 import { getGear, createGear, updateGear, deleteGear, type Gear } from '@/api/client'
-import { Trash2, Bike, Pencil, Check, X } from 'lucide-vue-next'
+import { Trash2, Bike, Pencil, Check, X } from '@lucide/vue'
 import { gearIconSvg } from '@/gearIcons'
 import IconPicker from '@/components/IconPicker.vue'
 

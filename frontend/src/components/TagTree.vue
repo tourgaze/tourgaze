@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { push } from 'notivue'
-import { ChevronRight, ChevronDown, Plus, FolderPlus, Pencil, RefreshCw, Search, X, GripVertical, Keyboard } from 'lucide-vue-next'
+import { ChevronRight, ChevronDown, Plus, FolderPlus, Pencil, RefreshCw, Search, X, GripVertical, Keyboard } from '@lucide/vue'
 import { getTags, createTag, type Tag } from '@/api/client'
 import TagEditDialog from '@/components/TagEditDialog.vue'
 import IconPicker from '@/components/IconPicker.vue'

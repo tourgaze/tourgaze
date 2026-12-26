@@ -10,7 +10,7 @@ import { CanvasRenderer } from 'echarts/renderers'
 import { LineChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent, AxisPointerComponent } from 'echarts/components'
 import VChart from 'vue-echarts'
-import { ArrowLeft, Gauge, LineChart as LineChartIcon, Table as TableIcon } from 'lucide-vue-next'
+import { ArrowLeft, Gauge, LineChart as LineChartIcon, Table as TableIcon } from '@lucide/vue'
 
 // Raw per-point channels for one ride — the "all the data" page. The primary
 // source is the reduced ride sidecar (same one the detail chart renders); a

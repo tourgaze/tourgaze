@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ActivityViewer from '@/components/ActivityViewer.vue'
-import { ArrowLeft, Gauge } from 'lucide-vue-next'
+import { ArrowLeft, Gauge } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()

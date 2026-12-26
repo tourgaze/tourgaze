@@ -13,7 +13,7 @@ import {
   getEventTypes, type RideEvent, type EventType,
 } from '@/api/client'
 import DynamicIcon from '@/components/DynamicIcon.vue'
-import { Trash2, Plus, MapPin, Pencil, Check } from 'lucide-vue-next'
+import { Trash2, Plus, MapPin, Pencil, Check } from '@lucide/vue'
 
 const props = defineProps<{ activityId: string }>()
 // Emitted when the user clicks an event's location → parent flies the map there.

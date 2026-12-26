@@ -8,7 +8,7 @@ import { CanvasRenderer } from 'echarts/renderers'
 import { BarChart, PieChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent, LegendComponent, TitleComponent } from 'echarts/components'
 import { getActivities, getGear, type ActivitySummary } from '@/api/client'
-import { Ruler, Mountain, Timer, Activity as ActivityIcon, TrendingUp, Heart, CloudSun, Bike } from 'lucide-vue-next'
+import { Ruler, Mountain, Timer, Activity as ActivityIcon, TrendingUp, Heart, CloudSun, Bike } from '@lucide/vue'
 
 use([CanvasRenderer, BarChart, PieChart, GridComponent, TooltipComponent, LegendComponent, TitleComponent])
 

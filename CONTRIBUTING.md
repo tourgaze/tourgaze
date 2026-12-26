@@ -5,7 +5,7 @@ changes are licensed under the same terms.
 
 ## Dev setup
 
-- **JDK 25+**, **Node 20+**.
+- **JDK 25+**, **Node 22.12+**.
 - Backend: `cd server && mvn spring-boot:run` (http://localhost:18085).
 - Frontend: `cd frontend && npm install && npm run dev` (http://localhost:5173, proxies `/api` → 18085).
 

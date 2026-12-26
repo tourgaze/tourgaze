@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
-import { Inbox, BarChart3, Settings, Info, MapPin } from 'lucide-vue-next'
+import { Inbox, BarChart3, Settings, Info, MapPin } from '@lucide/vue'
 import ClimbingGoat from '@/components/ClimbingGoat.vue'
 import { getInbox } from '@/api/client'
 

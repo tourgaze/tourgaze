@@ -38,7 +38,7 @@ segment builder).
 
 ## Running
 
-**Prerequisites:** JDK 25+, Node 20+.
+**Prerequisites:** JDK 25+, Node 22.12+.
 
 ```bash
 cd server   && mvn spring-boot:run          # → http://localhost:18085

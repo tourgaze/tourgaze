@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
 import { getActivities } from '@/api/client'
 import { fmtClock } from '@/lib/format'
-import { ArrowLeft, Swords } from 'lucide-vue-next'
+import { ArrowLeft, Swords } from '@lucide/vue'
 
 /**
  * Ride comparison detail — a side-by-side STATS sheet: the baseline ride (A,

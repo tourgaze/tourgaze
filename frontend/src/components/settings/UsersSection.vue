@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { push } from 'notivue'
 import { getUsers, createUser, updateUser, deleteUser, type User } from '@/api/client'
-import { Trash2, Pencil, Check, X } from 'lucide-vue-next'
+import { Trash2, Pencil, Check, X } from '@lucide/vue'
 
 const qc = useQueryClient()
 const { data: users, isPending } = useQuery({ queryKey: ['users'], queryFn: getUsers })

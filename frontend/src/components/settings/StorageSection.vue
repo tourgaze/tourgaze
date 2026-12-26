@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { push } from 'notivue'
 import { getDiskUsage, purgeCache, getSettings, saveSetting, openRepositoryFolder, checkIntegrity, exportMetadata, purgeOrphans, type IntegrityReport } from '@/api/client'
-import { FolderOpen, ShieldCheck } from 'lucide-vue-next'
+import { FolderOpen, ShieldCheck } from '@lucide/vue'
 
 const qc = useQueryClient()
 const { data: disk, refetch } = useQuery({ queryKey: ['disk'], queryFn: getDiskUsage })

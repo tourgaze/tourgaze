@@ -9,7 +9,7 @@ TourGaze is a lightweight, local-first FIT file viewer designed as a modern, unb
 *   **Backend**: Java 25, Spring Boot 4.2
 *   **Database**: Embedded H2 (file-based) + Flyway migrations
 *   **Frontend**: Vue 3 (Composition API), Vite, Tailwind CSS v4, TypeScript
-*   **Frontend Libraries**: Leaflet (Maps), Splitpanes (Layout resizers), Notivue (Toasts), TanStack Vue Query (Data fetching), Lucide-Vue-Next (Icons)
+*   **Frontend Libraries**: Leaflet (Maps), Splitpanes (Layout resizers), Notivue (Toasts), TanStack Vue Query (Data fetching), Lucide (Icons)
 *   **API Layer**: OpenAPI 3 definitions -> `openapi-typescript` -> `openapi-fetch` client
 
 ## 3. Storage Architecture (The "Slim DB" Concept)

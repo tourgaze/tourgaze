@@ -7,7 +7,7 @@ import {
   Bike, Tag as TagIcon, Save, CloudSun, X as XIcon, ImagePlus, Trash2,
   MapPin, Timer, Ruler, Mountain, Activity as ActivityIcon, Gauge, FileText, Hash, Copy, Scale,
   Globe, UserRound, Zap, RotateCw, ChevronRight, ChevronDown, Tags,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import {
   getActivities, getWeatherConditions, getGear, getSports, updateActivity, deleteActivity,
   getActivityMedia, uploadActivityMedia, deleteActivityMedia, activityMediaUrl, isVideoFile, makePhotoPersonal,
