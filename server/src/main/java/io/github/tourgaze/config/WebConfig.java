@@ -6,6 +6,8 @@
 package io.github.tourgaze.config;
 
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.task.SimpleAsyncTaskExecutor;
+import org.springframework.web.servlet.config.annotation.AsyncSupportConfigurer;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -27,5 +29,15 @@ public class WebConfig implements WebMvcConfigurer {
 				.allowedOrigins(allowedOrigins.origins().toArray(String[]::new))
 				.allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE")
 				.allowedHeaders("*");
+	}
+
+	/**
+	 * Tracks and the ZIP export are streamed outside the request thread. By default
+	 * that uses the same few threads as the background jobs, so after a big import no
+	 * ride could be opened until all jobs were done. Give every stream its own thread.
+	 */
+	@Override
+	public void configureAsyncSupport(AsyncSupportConfigurer configurer) {
+		configurer.setTaskExecutor(new SimpleAsyncTaskExecutor("stream-"));
 	}
 }

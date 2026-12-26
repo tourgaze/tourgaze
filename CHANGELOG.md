@@ -21,6 +21,7 @@ All notable changes to TourGaze are documented here. Format loosely follows
 - **Profile lost when rebuilding from the ride files** — starting with a new, empty database overwrote `library.metadata.json`, so the rider profile and unused gear were gone before you could rebuild. An empty database no longer touches that file.
 - **Helm: ingress refused** — with only `ingress.hosts[0].host` set, as the README shows, Kubernetes refused the ingress because it had no path. The path is now `/` if you don't give one.
 - **Library export broke off** — if a ride existed as both `.fit` and `.gpx` under the same name, "Export" (Settings → Storage) stopped at the second one and left a damaged ZIP. Both now get their own name.
+- **No ride opened after a big import (1.6.1 only)** — "Loading track…" for minutes, sometimes hours if a firewall blocks the map servers. Preloading map tiles used up all background threads, and tracks needed one of them. Tracks now have their own threads, and so does the preloading, which gives up quickly when a map server doesn't answer.
 
 ### Changed
 - **Library updates** — Vue 3.5.48, Vite 8.4, maplibre-gl 6.23, VueUse 15, Tailwind 4.3.5; Garmin FIT SDK 21.223, metadata-extractor 2.22 (photo EXIF), jpx 4.0.2 (GPX), MapStruct 1.7. Importing, tracks and the API give the same results as before. `npm audit` reports nothing (Vite 8.3 had a critical advisory; it only concerned the development server, not the app).
