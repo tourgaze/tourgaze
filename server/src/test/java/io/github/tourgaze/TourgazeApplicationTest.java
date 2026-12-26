@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.web.server.PortInUseException;
 import org.springframework.context.ApplicationContextException;
 
+import io.github.tourgaze.exception.DatabaseStateException;
+
 class TourgazeApplicationTest {
 
 	private String saved;
@@ -38,7 +40,8 @@ class TourgazeApplicationTest {
 
 	@Test
 	void blockedPortExplainsHowToMoveIt() {
-		// How Spring Boot surfaces it: wrapped in the lifecycle's ApplicationContextException.
+		// How Spring Boot surfaces it: wrapped in the lifecycle's
+		// ApplicationContextException.
 		Throwable failure = new ApplicationContextException("Failed to start bean 'webServerStartStop'",
 				new PortInUseException(8085));
 
@@ -50,6 +53,15 @@ class TourgazeApplicationTest {
 	void blockedAlternativePortSuggestsAnotherOne() {
 		assertThat(TourgazeApplication.startupFailureMessage(new PortInUseException(18085)))
 				.contains("Port 18085", "port: 18086");
+	}
+
+	@Test
+	void refusedDatabaseShowsItsOwnRepairAdvice() {
+		Throwable failure = new IllegalStateException("context failed",
+				new DatabaseStateException("The database is older than the last time TourGaze ran."));
+
+		assertThat(TourgazeApplication.startupFailureMessage(failure))
+				.isEqualTo("The database is older than the last time TourGaze ran.");
 	}
 
 	@Test

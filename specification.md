@@ -6,7 +6,7 @@ This document serves as the architectural source of truth for the project, allow
 TourGaze is a lightweight, local-first FIT file viewer designed as a modern, unbloated alternative to MyTourbook. The architecture and UI/UX heavily mirror "matrosdms" to ensure robust patterns, file-based reliance, and a clean interface.
 
 ## 2. Tech Stack
-*   **Backend**: Java 25, Spring Boot 3.4.1 (with Virtual Threads enabled)
+*   **Backend**: Java 25, Spring Boot 4.2 (with Virtual Threads enabled)
 *   **Database**: Embedded H2 (file-based) + Flyway migrations
 *   **Frontend**: Vue 3 (Composition API), Vite, Tailwind CSS v4, TypeScript
 *   **Frontend Libraries**: Leaflet (Maps), Splitpanes (Layout resizers), Notivue (Toasts), TanStack Vue Query (Data fetching), Lucide-Vue-Next (Icons)

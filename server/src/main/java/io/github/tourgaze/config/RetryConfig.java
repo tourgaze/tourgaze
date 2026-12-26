@@ -6,14 +6,14 @@
 package io.github.tourgaze.config;
 
 import org.springframework.context.annotation.Configuration;
-import org.springframework.retry.annotation.EnableRetry;
+import org.springframework.resilience.annotation.EnableResilientMethods;
 
 /**
- * Enables {@code @Retryable} so transient upstream failures (e.g. a public
- * map-tile API timing out) can be retried declaratively. See
- * {@code TileFetcher}.
+ * Enables Spring's own {@code @Retryable} (Framework 7, no spring-retry) so
+ * transient upstream failures (e.g. a public map-tile API timing out) can be
+ * retried declaratively. See {@code TileFetcher}.
  */
 @Configuration
-@EnableRetry
+@EnableResilientMethods
 public class RetryConfig {
 }
