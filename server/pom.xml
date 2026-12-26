@@ -18,13 +18,19 @@
         <app.description>Local-first FIT file viewer with OpenStreetMap</app.description>
         <jpackage.version>1.0.0</jpackage.version>
         <mapstruct.version>1.6.3</mapstruct.version>
-        <bouncycastle.version>1.86</bouncycastle.version>
+        <bouncycastle.version>1.87</bouncycastle.version>
     </properties>
 
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <!-- Boot 4 defaults to Jackson 3; the code, the API's JSON and the sidecars stay on
+             Jackson 2 for now (as in matrosdms). Deprecated in Boot 4: goes with the move to 3. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-jackson2</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -46,8 +52,8 @@
         -->
 
         <dependency>
-            <groupId>org.flywaydb</groupId>
-            <artifactId>flyway-core</artifactId>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
         </dependency>
         <!-- AES-256-GCM + Argon2id for optional at-rest encryption of the store. -->
         <dependency>
@@ -62,7 +68,7 @@
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
-            <version>2.8.17</version>
+            <version>3.3.1</version>
         </dependency>
         <dependency>
             <groupId>com.garmin</groupId>
@@ -100,17 +106,6 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-cache</artifactId>
         </dependency>
-        <!-- Retry transient upstream failures (e.g. a public map-tile API timing
-             out or dropping a connection) via @Retryable. spring-boot-starter-aop
-             provides the proxy the retry interceptor needs. -->
-        <dependency>
-            <groupId>org.springframework.retry</groupId>
-            <artifactId>spring-retry</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-aop</artifactId>
-        </dependency>
         <dependency>
             <groupId>com.github.ben-manes.caffeine</groupId>
             <artifactId>caffeine</artifactId>
@@ -129,6 +124,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- MockMvc (@AutoConfigureMockMvc) lives in its own module since Boot 4 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -239,7 +240,11 @@
                                         <argument>--server.port=18089</argument>
                                         <argument>--spring.datasource.url=jdbc:h2:mem:specgen;DB_CLOSE_DELAY=-1</argument>
                                         <argument>--spring.jpa.hibernate.ddl-auto=create</argument>
+                                        <!-- Its own folders: the defaults are the real library in ~/.tourgaze -->
+                                        <argument>--tourgaze.data-dir=${project.build.directory}/specgen-data</argument>
+                                        <argument>--tourgaze.repository-dir=${project.build.directory}/specgen-data/repository</argument>
                                         <argument>--app.start-browser=false</argument>
+                                        <argument>--app.backup.on-startup=false</argument>
                                     </arguments>
                                 </configuration>
                             </execution>
@@ -255,7 +260,7 @@
                     <plugin>
                         <groupId>org.springdoc</groupId>
                         <artifactId>springdoc-openapi-maven-plugin</artifactId>
-                        <version>1.4</version>
+                        <version>1.6</version>
                         <configuration>
                             <apiDocsUrl>http://localhost:18089/v3/api-docs</apiDocsUrl>
                             <outputFileName>openapi.json</outputFileName>
@@ -307,7 +312,7 @@
                     <plugin>
                         <groupId>org.codehaus.mojo</groupId>
                         <artifactId>exec-maven-plugin</artifactId>
-                        <version>3.5.0</version>
+                        <version>3.7.0</version>
                         <executions>
                             <!-- AOT cache (JEP 483/514) for the bundled Java 25 runtime.
                                  One training boot (context exits on refresh) records the

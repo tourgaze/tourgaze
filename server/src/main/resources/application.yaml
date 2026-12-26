@@ -24,8 +24,12 @@ spring:
   # a single-user desktop app almost never needs. A tool can still open the file
   # DB when the app is stopped. To re-enable (e.g. to inspect a running instance),
   # override the url in ~/.config/tourgaze/tourgaze.yaml with AUTO_SERVER=TRUE.
+  #
+  # DB_CLOSE_ON_EXIT=FALSE: otherwise H2 closes the database from its own JVM
+  # shutdown hook, in parallel with Spring's graceful shutdown that is still
+  # writing. Now it closes when Spring closes the connection pool, last.
   datasource:
-    url: jdbc:h2:file:${tourgaze.data-dir}/db/tourgaze;MODE=PostgreSQL
+    url: jdbc:h2:file:${tourgaze.data-dir}/db/tourgaze;MODE=PostgreSQL;DB_CLOSE_ON_EXIT=FALSE
     driver-class-name: org.h2.Driver
     username: sa
     password: ""
@@ -83,6 +87,13 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+
+  # ── JSON ────────────────────────────────────────────────────────────────────
+  # Boot 4 defaults to Jackson 3; the code and the API's JSON stay on Jackson 2
+  # for now (spring-boot-jackson2 in pom.xml).
+  http:
+    converters:
+      preferred-json-mapper: jackson2
 
   # ── Multipart ───────────────────────────────────────────────────────────────
   servlet:
@@ -190,10 +201,20 @@ app:
   # with -Djava.awt.headless=false. Set false to disable entirely.
   system-tray: true
 
-  # Online H2 snapshot (BACKUP TO zip) taken on startup + nightly, rotated and
-  # written under repository-dir/db-backup (so they cloud-sync). Set false to skip.
+  # H2 snapshots, zipped into repository-dir/db-backup (so they cloud-sync): one
+  # per start — copied from the database file BEFORE H2 opens it, so it holds the
+  # state before H2's crash repair and before migrations — and a nightly one.
+  # on-startup: false skips the one per start.
+  #
+  # Kept by date, per kind (startup / daily / incident): everything from the last
+  # keep-all-days, then the newest of each day up to retention-days, and never
+  # fewer than min-keep. An `incident` zip is the database file as a refused start
+  # found it (see "Restoring a database backup" in the README).
   backup:
     on-startup: true
+    retention-days: 90
+    keep-all-days: 3
+    min-keep: 10
 
 # ── Actuator ──────────────────────────────────────────────────────────────────
 # Health (with k8s liveness/readiness probes for the Helm deployment) + info

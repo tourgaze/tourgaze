@@ -177,7 +177,7 @@ Everything lives under `~/.tourgaze/` (override with `TOURGAZE_DATA_DIR`):
 ~/.tourgaze/
   repository/   the precious, cloud-syncable library — the only folder worth backing up
     store/      original ride files + <name>_media/ photos + <name>.metadata.json sidecars
-    db-backup/  rotating H2 snapshot zips (newest 5 kept)
+    db-backup/  H2 snapshot zips, one per start + nightly (90 days, see below)
   db/      H2 database (ride metadata, gear, tags, markers — rebuildable from the sidecars)
   cache/   derived track / chart JSON (regenerable)
   tiles/   cached map tiles (re-downloadable)
@@ -188,6 +188,30 @@ Point `repository/` at a cloud-synced folder to back it up off-machine — set
 stays local and rebuilds from the sidecars.
 
 No accounts, no cloud, no telemetry. Map tiles are fetched once and cached locally.
+
+### Restoring a database backup
+
+TourGaze zips a snapshot of its database into `repository/db-backup/` at every
+start (`tourgaze-db-startup-…zip`, the state *before* that start) and every night
+(`tourgaze-db-daily-…zip`). It keeps everything from the last 3 days, then the
+newest of each day for 90 days, and never fewer than 10 of each kind.
+
+It also checks at every start that the database is not older than the last time it
+ran. That can happen after a crash or power loss, when H2 silently falls back to an
+older state, or when an old copy was put in its place. TourGaze then refuses to
+start, so nothing is saved on top of the old state, and says which backup to
+restore:
+
+1. Quit TourGaze.
+2. Move `tourgaze.mv.db` and `tourgaze.generation` out of `~/.tourgaze/db/` into
+   another folder. Keep them until everything works again.
+3. Unzip the newest `startup` or `daily` backup into `~/.tourgaze/db/`. It contains
+   one file, `tourgaze.mv.db`.
+4. Start TourGaze.
+
+A `tourgaze-db-incident-…zip` is the database file exactly as a refused start found
+it. Don't restore it, but keep it: it may still hold newer data. If you put an older
+database in place on purpose, delete `tourgaze.generation` and start again.
 
 > **⚠️ No authentication.** TourGaze is a single-user, local-first app — it has
 > no login. Run it on `localhost` or a trusted LAN. **Do not expose it directly
@@ -200,7 +224,7 @@ No accounts, no cloud, no telemetry. Map tiles are fetched once and cached local
 
 ## Tech stack
 
-Vue 3 + Vite + TypeScript · Spring Boot 3 (Java 25) · H2 · MapLibre GL · ECharts ·
+Vue 3 + Vite + TypeScript · Spring Boot 4 (Java 25) · H2 · MapLibre GL · ECharts ·
 TanStack Query · Tailwind · Garmin FIT SDK · jpx (GPX) · GeographicLib (distance) ·
 metadata-extractor + commons-imaging (EXIF) · MapStruct · Lucide.
 

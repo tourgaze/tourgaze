@@ -1,4 +1,6 @@
-# Renders DatabaseTooNewException (old jar vs. newer DB) as a clean
-# "APPLICATION FAILED TO START" message instead of a stacktrace.
+# Renders DatabaseTooNewException (old jar vs. newer DB) and DatabaseStateException
+# (DB fell back to an older state) as a clean "APPLICATION FAILED TO START" message
+# instead of a stacktrace.
 org.springframework.boot.diagnostics.FailureAnalyzer=\
-  io.github.tourgaze.config.DatabaseTooNewFailureAnalyzer
+  io.github.tourgaze.config.DatabaseTooNewFailureAnalyzer,\
+  io.github.tourgaze.config.DatabaseStateFailureAnalyzer

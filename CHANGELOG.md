@@ -5,6 +5,17 @@ All notable changes to TourGaze are documented here. Format loosely follows
 
 ## [Unreleased]
 
+### Fixed
+- **Silent database rollback (H2 [#4247](https://github.com/h2database/h2database/issues/4247))** — the H2 version used so far could cut off the database file while compacting it on close, and the next start then silently opened an older state, in the worst case months old. Seen twice in the sister project matrosdms, which uses the same database. TourGaze now ships H2 2.5.252, which contains the fix, and closes the database only after everything else has shut down.
+
+### Added
+- **TourGaze refuses to start on a database that fell back** — it records a save point at every start, every 5 minutes and on quit, and compares it at the next start. If the database is older than that, TourGaze stops before anything is written, names the backup to restore, and keeps the file as it was (`tourgaze-db-incident-…zip`). See "Restoring a database backup" in the README.
+
+### Changed
+- **Database backups** — the startup backup is now copied *before* H2 opens the file, so it holds the state before any crash repair and before an update migrates the database. Backups are kept by date (everything from the last 3 days, then one per day for 90 days, at least 10 of each kind) instead of only the newest 5, which a few restarts could use up. Configurable under `app.backup`.
+- **Spring Boot 4.2** — Spring 7.1, Hibernate 7.4, Flyway 12, Tomcat 11, with springdoc 3.3 and Bouncy Castle 1.87. The API is unchanged.
+- **Going back to 1.5.0 or older** needs a backup from before the update: the database gains a small table, and older versions refuse a newer database. The first start of this version makes that backup.
+
 ## [1.5.0] — 2026-10-11
 
 ### Security
