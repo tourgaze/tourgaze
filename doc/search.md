@@ -121,4 +121,4 @@ restart. If rides seem to be missing, look for a filter that is still active.
 
 ---
 
-[Tags](tags.md) · [Back to the README](../README.md)
+[All pages](README.md) · Next: [Tags](tags.md)
