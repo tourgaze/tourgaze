@@ -29,7 +29,7 @@ Then use the same `docker run` command as above. Your rides stay, because they a
 and not in the container. TourGaze makes a copy of the database at every start, so also before it
 changes anything for the new version.
 
-To stay on one version, write it behind the name: `mschwehl/tourgaze:1.6.1`.
+To stay on one version, write it behind the name: `mschwehl/tourgaze:1.7.0`.
 
 ### Backup
 
@@ -160,7 +160,7 @@ Save your settings as `my-values.yaml`:
 
 ```yaml
 image:
-  tag: "1.6.1"
+  tag: "1.7.0"
 
 ingress:
   annotations:
