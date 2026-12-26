@@ -240,7 +240,11 @@
                                         <argument>--server.port=18089</argument>
                                         <argument>--spring.datasource.url=jdbc:h2:mem:specgen;DB_CLOSE_DELAY=-1</argument>
                                         <argument>--spring.jpa.hibernate.ddl-auto=create</argument>
+                                        <!-- Its own folders: the defaults are the real library in ~/.tourgaze -->
+                                        <argument>--tourgaze.data-dir=${project.build.directory}/specgen-data</argument>
+                                        <argument>--tourgaze.repository-dir=${project.build.directory}/specgen-data/repository</argument>
                                         <argument>--app.start-browser=false</argument>
+                                        <argument>--app.backup.on-startup=false</argument>
                                     </arguments>
                                 </configuration>
                             </execution>

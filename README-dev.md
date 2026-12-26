@@ -62,6 +62,11 @@ The Vite dev server proxies **`/api/**`** only — hit the backend directly on
   `--…scripts.create-target=./target/V1__baseline.sql`, then copy into `db/migration/`.
 - For a clean wipe: delete `~/.tourgaze/db/` and restart (Flyway rebuilds from V1).
 - ⚠️ The dev DB holds real rides — never bulk-delete rows.
+- **Rollback guard** (`DatabaseGeneration`): the DB counts save points in
+  `db_generation` and mirrors them into `db/tourgaze.generation`. If you swap in an
+  older DB file on purpose, delete that file too, or the start is refused. A dev
+  build that migrates the DB also locks older releases out of it: use a copy
+  (`TOURGAZE_DATA_DIR=<dir>`) for schema work.
 
 ## OpenAPI → TypeScript (the type pipeline)
 

@@ -17,6 +17,7 @@ import org.springframework.boot.web.server.PortInUseException;
 import io.github.tourgaze.config.DesktopSplash;
 import io.github.tourgaze.config.HomeConfigScaffold;
 import io.github.tourgaze.config.SingleInstanceGuard;
+import io.github.tourgaze.exception.DatabaseStateException;
 import io.github.tourgaze.exception.DatabaseTooNewException;
 
 @SpringBootApplication
@@ -54,11 +55,12 @@ public class TourgazeApplication {
 				DesktopSplash.showStartupFailure(startupFailureMessage(t));
 				System.exit(1);
 			}
-			// The downgrade guard (old jar vs. newer DB) already printed a clean
-			// explanation via DatabaseTooNewFailureAnalyzer. In a console window that
+			// The database guards (old jar vs. newer DB; DB fell back to an older state)
+			// already printed a clean explanation via their failure analyzers. In a window that
 			// would otherwise slam shut before the user can read it, pause until they
 			// acknowledge. No System.exit: just let main return.
-			if (findCause(t, DatabaseTooNewException.class) != null) {
+			if (findCause(t, DatabaseTooNewException.class) != null
+					|| findCause(t, DatabaseStateException.class) != null) {
 				waitForAcknowledgement();
 				return;
 			}
@@ -86,6 +88,9 @@ public class TourgazeApplication {
 		DatabaseTooNewException tooNew = findCause(t, DatabaseTooNewException.class);
 		if (tooNew != null)
 			return tooNew.getMessage();
+		DatabaseStateException badState = findCause(t, DatabaseStateException.class);
+		if (badState != null)
+			return badState.getMessage();
 		Throwable root = t;
 		while (root.getCause() != null)
 			root = root.getCause();

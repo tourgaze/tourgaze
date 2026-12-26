@@ -17,7 +17,7 @@
 # the live DB. Same file, same MODE — only the auto-server is off.
 spring:
   datasource:
-    url: jdbc:h2:file:${tourgaze.data-dir}/db/tourgaze;MODE=PostgreSQL
+    url: jdbc:h2:file:${tourgaze.data-dir}/db/tourgaze;MODE=PostgreSQL;DB_CLOSE_ON_EXIT=FALSE
 
 # Dev backend on 18085, not the packaged 8085: Windows hands blocks of ports
 # around 8000 (seen: 7907-8506) to WSL / Hyper-V / Docker, and a reserved port

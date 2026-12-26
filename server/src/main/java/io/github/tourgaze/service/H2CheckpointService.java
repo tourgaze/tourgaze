@@ -14,6 +14,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import io.github.tourgaze.config.DatabaseGeneration;
+
 /**
  * Periodically forces H2 to sync committed changes from its in-memory write
  * buffer down to the physical {@code .mv.db} file with {@code CHECKPOINT SYNC}.
@@ -35,6 +37,11 @@ import org.springframework.stereotype.Service;
  * syntax, and the Postgres deployment leaves durability to the server. Pairs
  * with
  * {@link DbBackupService} (which takes zip snapshots, not a flush).
+ *
+ * <p>
+ * Also raises the save point that {@link DatabaseGeneration} compares at the
+ * next start, to notice a database that fell back to an older state. Less often
+ * than the flush: it writes even when nothing changed.
  */
 @Service
 @Profile("!postgres")
@@ -44,8 +51,11 @@ public class H2CheckpointService {
 
 	private final JdbcTemplate jdbc;
 
-	public H2CheckpointService(JdbcTemplate jdbc) {
+	private final DatabaseGeneration generation;
+
+	public H2CheckpointService(JdbcTemplate jdbc, DatabaseGeneration generation) {
 		this.jdbc = jdbc;
+		this.generation = generation;
 	}
 
 	/** Flush + fsync on a fixed interval (default 60 s; override with the prop). */
@@ -55,11 +65,21 @@ public class H2CheckpointService {
 	}
 
 	/**
-	 * One last durable flush before the context closes — belt-and-suspenders on
-	 * top of H2's clean shutdown close.
+	 * Record a save point on a fixed interval (default 5 min; override with the
+	 * prop).
+	 */
+	@Scheduled(fixedDelayString = "${tourgaze.db.save-point-ms:300000}", initialDelayString = "${tourgaze.db.save-point-ms:300000}")
+	public void savePoint() {
+		generation.advance(jdbc.getDataSource());
+	}
+
+	/**
+	 * One last save point and durable flush before the context closes —
+	 * belt-and-suspenders on top of H2's clean shutdown close.
 	 */
 	@PreDestroy
 	public void flushOnShutdown() {
+		savePoint();
 		flush("shutdown");
 	}
 
