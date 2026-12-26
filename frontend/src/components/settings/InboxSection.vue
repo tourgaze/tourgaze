@@ -4,6 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { push } from 'notivue'
 import { getSettings, saveSetting } from '@/api/client'
 import { FolderInput, Save, RefreshCw, Plus, Trash2 } from '@lucide/vue'
+import { tr } from '@/i18n'
+import RichText from '@/components/RichText.vue'
 
 type InboxSource = { label: string; path: string; keepOriginal: boolean }
 
@@ -52,8 +54,8 @@ const saveMut = useMutation({
       .filter(s => s.path !== '')
     return saveSetting('inbox.sources', JSON.stringify(cleaned))
   },
-  onSuccess: () => { qc.invalidateQueries({ queryKey: ['settings'] }); push.success({ title: 'Inbox folders saved' }) },
-  onError: () => push.error('Could not save'),
+  onSuccess: () => { qc.invalidateQueries({ queryKey: ['settings'] }); push.success({ title: tr('settings.inbox.inboxFoldersSaved') }) },
+  onError: () => push.error(tr('common.couldNotSave')),
 })
 
 const scanning = ref(false)
@@ -62,10 +64,10 @@ async function scanNow() {
   try {
     const r = await fetch('/api/inbox/scan-watch-folders', { method: 'POST' })
     const j = await r.json()
-    push.success({ title: 'Scan complete', message: `${j.copied ?? 0} new file(s) copied to the inbox` })
+    push.success({ title: tr('settings.inbox.scanComplete'), message: tr('settings.inbox.copied', {}, j.copied ?? 0) })
     qc.invalidateQueries({ queryKey: ['inbox'] })
   } catch {
-    push.error('Scan failed')
+    push.error(tr('settings.inbox.scanFailed'))
   } finally {
     scanning.value = false
   }
@@ -75,45 +77,42 @@ async function scanNow() {
 <template>
   <div class="w-full space-y-4">
     <div class="text-sm">
-      <span class="text-xs font-medium text-muted-fg flex items-center gap-1"><FolderInput :size="11" /> Inbox folders</span>
+      <span class="text-xs font-medium text-muted-fg flex items-center gap-1"><FolderInput :size="11" /> {{ $t('common.inboxFolders') }}</span>
       <p class="text-[10px] text-muted-fg mb-2 mt-0.5">
-        Folders scanned for new ride files (<code>.fit .gpx .tcx .kmz .kml</code>). New files are
-        <b>copied</b> into the inbox for review — the source is never modified, so it's safe to point
-        at your Garmin mount (e.g. <code>X:\garmin\activity</code>) or a Google&nbsp;Drive folder
-        OpenTracks syncs to (e.g. <code>G:\OpenTracks</code>). Scanned automatically about every minute.
+        <RichText :text="$t('settings.inbox.hint')" />
       </p>
     </div>
 
     <div class="space-y-2">
       <div v-for="(src, i) in sources" :key="i" class="flex gap-2 items-center">
-        <input v-model="src.label" type="text" placeholder="Label (e.g. Garmin)"
+        <input v-model="src.label" type="text" :placeholder="$t('settings.inbox.labelExampleGarmin')"
           class="w-36 rounded-md border border-border bg-transparent px-3 py-2 text-sm focus:border-primary focus:outline-none" />
         <input v-model="src.path" type="text" placeholder="X:\garmin\activity"
           class="flex-1 rounded-md border border-border bg-transparent px-3 py-2 text-sm font-mono focus:border-primary focus:outline-none" />
         <label class="flex items-center gap-1 text-[10px] text-muted-fg whitespace-nowrap cursor-pointer select-none shrink-0"
-          title="On = copy, leaving the file on your device. Off = move it out of the source after copying (deletes the original).">
-          <input type="checkbox" v-model="src.keepOriginal" class="accent-primary" /> keep on device
+          :title="$t('settings.inbox.onCopyLeavingFileOn')">
+          <input type="checkbox" v-model="src.keepOriginal" class="accent-primary" /> {{ $t('settings.inbox.keepOnDevice') }}
         </label>
-        <button class="btn-icon text-muted-fg hover:text-red-500" title="Remove folder" @click="removeSource(i)">
+        <button class="btn-icon text-muted-fg hover:text-red-500" :title="$t('settings.inbox.removeFolder')" @click="removeSource(i)">
           <Trash2 :size="14" />
         </button>
       </div>
-      <p v-if="sources.length === 0" class="text-[11px] text-muted-fg italic">No inbox folders yet.</p>
+      <p v-if="sources.length === 0" class="text-[11px] text-muted-fg italic">{{ $t('settings.inbox.noInboxFoldersYet') }}</p>
 
       <button class="inline-flex items-center gap-1 px-2 py-1.5 border border-border text-xs font-medium rounded hover:bg-muted/40"
         @click="addSource">
-        <Plus :size="12" /> Add folder
+        <Plus :size="12" /> {{ $t('settings.inbox.addFolder') }}
       </button>
     </div>
 
     <div class="flex gap-2 border-t border-border pt-3">
       <button class="inline-flex items-center gap-1 px-3 py-2 bg-primary text-primary-fg text-xs font-medium rounded hover:bg-primary/90 disabled:opacity-50"
         :disabled="saveMut.isPending.value" @click="saveMut.mutate()">
-        <Save :size="12" /> Save
+        <Save :size="12" /> {{ $t('common.save') }}
       </button>
       <button class="inline-flex items-center gap-1 px-3 py-2 border border-border text-xs font-medium rounded hover:bg-muted/40 disabled:opacity-50"
         :disabled="scanning" @click="scanNow">
-        <RefreshCw :size="12" /> {{ scanning ? 'Scanning…' : 'Scan now' }}
+        <RefreshCw :size="12" /> {{ scanning ? $t('settings.inbox.scanning') : $t('settings.inbox.scanNow') }}
       </button>
     </div>
   </div>

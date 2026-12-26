@@ -13,7 +13,7 @@ changes are licensed under the same terms.
 
 ```bash
 # Frontend types + lint
-cd frontend && npx vue-tsc --noEmit && npm run lint
+cd frontend && npx vue-tsc --noEmit && npm run lint && npm run test:unit
 # Backend build/tests
 cd server && mvn verify
 # End-to-end (needs a running backend with some data)
@@ -37,6 +37,33 @@ Full details in **[README-dev.md](README-dev.md)**. The essentials:
   register it as a bean (provider pattern) — no format conditionals elsewhere.
 - **Distance:** use `util.Geo` (backend) / `src/lib/geo.ts` (frontend), not haversine.
 - Keep new code in the style of the surrounding code; comments explain *why*.
+
+## Translations
+
+The interface texts are in `frontend/src/i18n/locales/`, one file per language.
+`en.json` is the source; a text missing from another file appears in English, so an
+unfinished translation is welcome too.
+
+**Improve a language:** edit its file on GitHub and open a pull request.
+
+**Add a language:** copy `en.json` to a file named by the language code (`fr.json`,
+`pt_BR.json`, `kmr.json` for Kurmancî, `ckb.json` for Soranî) and translate the values,
+not the keys. That's all: TourGaze finds the file by itself and offers the language in
+Settings → Language.
+
+What to keep in mind:
+
+- `{name}` and other words in braces are filled in by TourGaze: keep them as they are,
+  wherever they fit in your sentence.
+- `**bold**` and `` `code` `` are formatting. Translate bold text; keep file names and paths.
+- `|` separates plural forms: `{n} ride | {n} rides`. Use as many forms as your language
+  needs, in the order zero, one, two, few, many, other (leaving out those it doesn't have).
+  Polish has four: one, few, many, other.
+- Many places are narrow. Prefer the shorter word, e.g. for buttons and tabs.
+- Names stay as they are: TourGaze, Garmin, OpenStreetMap, FIT, GPX, and search terms
+  such as `sport:cycling`.
+
+`npm run test:unit` in `frontend/` checks all of this; it also runs on every pull request.
 
 ## Reporting bugs
 

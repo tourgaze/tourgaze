@@ -20,6 +20,9 @@ import { distanceM, bboxOf, inBBox } from '@/lib/geo'
 import { useHrZones } from '@/composables/useHrZones'
 import { useRaceCompare } from '@/composables/useRaceCompare'
 import { VIEWER_LAYOUT_SLOT, autoLayoutRef } from '@/composables/useLayoutState'
+import { fmtNum } from '@/lib/format'
+import { formatLocale, tr, uiLanguage } from '@/i18n'
+import RichText from '@/components/RichText.vue'
 
 const props = defineProps<{ activityId: string | null; showNearbyTours?: boolean; showPhotos?: boolean; showHighlights?: boolean }>()
 
@@ -88,7 +91,7 @@ async function removeMarker(id: string) {
   try {
     await deleteMarker(id)
     await qc.invalidateQueries({ queryKey: ['markers'] })
-  } catch { push.error('Could not delete marker') }
+  } catch { push.error(tr('common.couldNotDeleteMarker')) }
 }
 const markerCat = markerCategory
 
@@ -178,7 +181,7 @@ function closeGalleryPhoto() {
 function onGalleryToggle(e: Event) {
   if ((e as unknown as { newState?: string }).newState === 'closed') galleryPhoto.value = null
 }
-const originLabel = (o: string) => (o === 'public' ? 'Public domain' : 'Personal')
+const originLabel = (o: string) => (o === 'public' ? tr('common.publicDomain') : tr('common.personal'))
 // Whether any photo of each origin exists — drives which legend entries show.
 const hasPublic = computed(() => (media.value ?? []).some(m => m.origin === 'public'))
 const hasPersonal = computed(() => (media.value ?? []).some(m => m.origin !== 'public'))
@@ -190,9 +193,9 @@ async function moveToPersonal(m: RideMedia) {
   try {
     await makePhotoPersonal(activityId.value, m.name)
     await qc.invalidateQueries({ queryKey: ['media', activityId.value] })
-    push.success({ title: 'Moved to personal', message: m.name })
+    push.success({ title: tr('common.movedToPersonal'), message: m.name })
   } catch {
-    push.error('Could not move photo')
+    push.error(tr('common.couldNotMovePhoto'))
   } finally {
     movingPhoto.value = null
   }
@@ -203,7 +206,7 @@ async function removePhoto(m: RideMedia) {
     await deleteActivityMedia(activityId.value, m.name)
     await qc.invalidateQueries({ queryKey: ['media', activityId.value] })
   } catch {
-    push.error('Could not delete photo')
+    push.error(tr('viewer.couldNotDeletePhoto'))
   }
 }
 // Drag-and-drop / picker upload straight onto the Photos tab (without opening
@@ -219,9 +222,9 @@ async function addMedia(files: FileList | File[] | null) {
   try {
     const added = await uploadActivityMedia(activityId.value, list)
     await qc.invalidateQueries({ queryKey: ['media', activityId.value] })
-    push.success({ title: `${added.length || list.length} photo${(added.length || list.length) === 1 ? '' : 's'} added` })
+    push.success({ title: tr('viewer.photosAdded', {}, added.length || list.length) })
   } catch {
-    push.error('Could not upload photos')
+    push.error(tr('viewer.couldNotUploadPhotos'))
   } finally {
     uploadingMedia.value = false
   }
@@ -233,11 +236,11 @@ async function findPhotos() {
     const found = await discoverPhotos(activityId.value)
     await qc.invalidateQueries({ queryKey: ['media', activityId.value] })
     push.success({
-      title: found.length ? `${found.length} photo${found.length === 1 ? '' : 's'} added` : 'No photos found nearby',
-      message: 'Wikimedia Commons (CC) · along the route',
+      title: found.length ? tr('viewer.photosAdded', {}, found.length) : tr('viewer.noPhotosFoundNearby'),
+      message: tr('viewer.wikimediaCommonsCcAlongRoute'),
     })
   } catch {
-    push.error('Photo lookup failed')
+    push.error(tr('viewer.photoLookupFailed'))
   } finally {
     discovering.value = false
   }
@@ -263,9 +266,9 @@ let breakDwellUntil = 0
 // its toIdx exactly once when the dwell ends.
 let activeBreakSpan: { fromIdx: number; toIdx: number } | null = null
 function fmtSkipSeconds(sec: number): string {
-  if (sec < 60) return `${sec}s`
+  if (sec < 60) return tr('common.durationS', { s: sec })
   const m = Math.floor(sec / 60), s = sec % 60
-  return s ? `${m}m ${s}s` : `${m}m`
+  return s ? tr('common.durationMS', { m, s }) : tr('common.durationM', { m })
 }
 
 const { data: activities } = useQuery({ queryKey: ['activities'], queryFn: getActivities })
@@ -299,9 +302,9 @@ const rideStats = useRideStats(() => withDist.value, activity, currentUser, () =
 
 const colorMode = ref<'none' | 'hr' | 'slope'>('none')
 const colorModes = [
-  { id: 'none' as const, label: 'Line' },
-  { id: 'hr' as const, label: 'HR' },
-  { id: 'slope' as const, label: 'Slope' },
+  { id: 'none' as const, label: tr('viewer.line') },
+  { id: 'hr' as const, label: tr('common.hr') },
+  { id: 'slope' as const, label: tr('viewer.slope') },
 ]
 
 const { data: settings } = useQuery({ queryKey: ['settings'], queryFn: getSettings })
@@ -370,7 +373,7 @@ const {
 // "yesterday" / "2 months ago" / "one year ago" — a human-friendly age for the
 // compare picker (more useful than a raw GPS-overlap %). Picks the coarsest unit
 // that fits and lets Intl phrase it ("last year", "today", …).
-const REL_TIME = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
+const REL_TIME = new Intl.RelativeTimeFormat(uiLanguage, { numeric: 'auto' })
 function relativeDay(iso?: string | null): string {
   if (!iso) return ''
   const days = Math.round((new Date(iso).getTime() - Date.now()) / 86_400_000)
@@ -647,10 +650,10 @@ const layersMenuRef = ref<HTMLDivElement | null>(null)
 onClickOutside(layersMenuRef, () => { layersOpen.value = false })
 
 const activeProviderLabel = computed(() =>
-  providers.value.find(p => p.id === tileProvider.value)?.label ?? 'Standard',
+  providers.value.find(p => p.id === tileProvider.value)?.label ?? tr('viewer.standard'),
 )
 const activeColorLabel = computed(() =>
-  colorModes.find(m => m.id === colorMode.value)?.label ?? 'Line',
+  colorModes.find(m => m.id === colorMode.value)?.label ?? tr('viewer.line'),
 )
 </script>
 
@@ -682,7 +685,7 @@ const activeColorLabel = computed(() =>
           @photo-jump="activeIndex = $event"
           class="absolute inset-0"
         />
-        <div v-else class="text-sm text-muted-fg opacity-60 select-none">Pick a tour on the left</div>
+        <div v-else class="text-sm text-muted-fg opacity-60 select-none">{{ $t('viewer.pickTourOnLeft') }}</div>
 
         <!-- Track still loading for the freshly-selected ride → a brief spinner so
              a switch never looks frozen (the previous map frame stays beneath). -->
@@ -690,7 +693,7 @@ const activeColorLabel = computed(() =>
              class="absolute inset-0 z-[500] flex items-center justify-center bg-background/40 pointer-events-none select-none">
           <div class="flex items-center gap-2 rounded-full bg-background/90 border border-border px-3 py-1.5 text-xs text-muted-fg shadow">
             <LoaderCircle :size="14" class="animate-spin text-primary" />
-            Loading ride…
+            {{ $t('viewer.loadingRide') }}
           </div>
         </div>
 
@@ -698,9 +701,9 @@ const activeColorLabel = computed(() =>
              "Details" opens the full side-by-side page for the first one. -->
         <div v-if="isComparing" class="absolute top-2 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-2 bg-background/95 backdrop-blur-sm border border-primary/50 rounded-lg shadow px-2.5 py-1 text-[11px]">
           <Swords :size="12" class="text-primary shrink-0" />
-          <span class="shrink-0">Racing {{ selectedCompareIds.length + 1 }} rides — press Play</span>
-          <button class="text-muted-fg hover:text-foreground underline shrink-0" @click="openCompareDetails">Details</button>
-          <button class="text-muted-fg hover:text-foreground shrink-0" title="Stop racing" @click="clearCompare"><X :size="12" /></button>
+          <span class="shrink-0">{{ $t('viewer.racing', { n: selectedCompareIds.length + 1 }) }}</span>
+          <button class="text-muted-fg hover:text-foreground underline shrink-0" @click="openCompareDetails">{{ $t('viewer.details') }}</button>
+          <button class="text-muted-fg hover:text-foreground shrink-0" :title="$t('viewer.stopRacing')" @click="clearCompare"><X :size="12" /></button>
         </div>
 
         <!-- Skipped-break overlay. Fades in/out so it never interrupts the
@@ -712,7 +715,7 @@ const activeColorLabel = computed(() =>
                    bg-background/85 backdrop-blur-md border border-border shadow-lg
                    text-xs font-medium text-foreground">
             <span class="inline-block w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-            Break detected · skipped {{ fmtSkipSeconds(skipNotice.secSkipped) }}
+            {{ $t('viewer.breakSkipped', { time: fmtSkipSeconds(skipNotice.secSkipped) }) }}
           </div>
         </transition>
 
@@ -738,10 +741,10 @@ const activeColorLabel = computed(() =>
           class="absolute bottom-3 right-3 z-[1000] flex flex-col gap-1
                  bg-background/85 backdrop-blur-sm border border-border rounded-lg px-2.5 py-1.5 shadow-sm text-[10px] text-foreground">
           <span v-if="hasPublic" class="inline-flex items-center gap-1.5">
-            <span class="photo-legend-dot photo-legend-dot--public"><Globe :size="9" /></span>Public domain
+            <span class="photo-legend-dot photo-legend-dot--public"><Globe :size="9" /></span>{{ $t('common.publicDomain') }}
           </span>
           <span v-if="hasPersonal" class="inline-flex items-center gap-1.5">
-            <span class="photo-legend-dot photo-legend-dot--personal"><UserRound :size="9" /></span>Personal
+            <span class="photo-legend-dot photo-legend-dot--personal"><UserRound :size="9" /></span>{{ $t('common.personal') }}
           </span>
         </div>
 
@@ -758,7 +761,7 @@ const activeColorLabel = computed(() =>
 
           <div v-if="layersOpen"
             class="absolute top-full left-0 mt-1 w-44 rounded-lg border border-border bg-background shadow-lg overflow-hidden text-[11px]">
-            <div class="px-3 pt-2 pb-1 text-[9px] uppercase tracking-wide text-muted-fg font-semibold">Background</div>
+            <div class="px-3 pt-2 pb-1 text-[9px] uppercase tracking-wide text-muted-fg font-semibold">{{ $t('viewer.background') }}</div>
             <button v-for="p in providers" :key="p.id"
               class="w-full flex items-center gap-2 px-3 py-1.5 text-left hover:bg-muted/40"
               :class="tileProvider === p.id ? 'text-primary font-semibold' : 'text-foreground'"
@@ -768,18 +771,18 @@ const activeColorLabel = computed(() =>
             </button>
 
             <div class="border-t border-border" />
-            <div class="px-3 pt-2 pb-1 text-[9px] uppercase tracking-wide text-muted-fg font-semibold">Overlays</div>
+            <div class="px-3 pt-2 pb-1 text-[9px] uppercase tracking-wide text-muted-fg font-semibold">{{ $t('viewer.overlays') }}</div>
             <button
               class="w-full flex items-center gap-2 px-3 py-1.5 text-left hover:bg-muted/40"
               :class="showHillshade ? 'text-primary font-semibold' : 'text-foreground'"
-              title="Drape terrain hillshade (relief shading) over the basemap. Works on raster and vector."
+              :title="$t('viewer.drapeTerrainHillshadeRelief')"
               @click="toggleHillshade()">
               <Check :size="11" :class="showHillshade ? 'opacity-100' : 'opacity-0'" />
-              Hillshade
+              {{ $t('viewer.hillshade') }}
             </button>
 
             <div class="border-t border-border" />
-            <div class="px-3 pt-2 pb-1 text-[9px] uppercase tracking-wide text-muted-fg font-semibold">Color</div>
+            <div class="px-3 pt-2 pb-1 text-[9px] uppercase tracking-wide text-muted-fg font-semibold">{{ $t('common.color') }}</div>
             <button v-for="m in colorModes" :key="m.id"
               class="w-full flex items-center gap-2 px-3 py-1.5 text-left hover:bg-muted/40"
               :class="colorMode === m.id ? 'text-primary font-semibold' : 'text-foreground'"
@@ -800,10 +803,10 @@ const activeColorLabel = computed(() =>
            up visible map space. -->
       <button v-if="chartCollapsed"
         class="h-full w-full flex items-center justify-center gap-2 px-3 py-0 text-[10px] font-semibold text-muted-fg hover:text-foreground hover:bg-muted/30 transition-colors border-t border-border bg-muted/10"
-        title="Show diagram (elevation, HR, time-in-zone)"
+        :title="$t('viewer.showDiagramElevationHrTime')"
         @click="toggleChart">
         <ChevronUp :size="12" />
-        <span>Show diagram</span>
+        <span>{{ $t('viewer.showDiagram') }}</span>
       </button>
 
       <!-- Expanded mode: full playback toolbar + chart + zone bar.
@@ -825,9 +828,9 @@ const activeColorLabel = computed(() =>
             :class="isPlaying ? 'bg-red-500/10 text-red-500 hover:bg-red-500/30' : 'bg-primary/10 text-primary hover:bg-primary/30'"
             @click="togglePlayback">
             <component :is="isPlaying ? Pause : Play" :size="11" />
-            {{ isPlaying ? 'Pause' : 'Play' }}
+            {{ isPlaying ? $t('viewer.pause') : $t('viewer.play') }}
           </button>
-          <label class="flex items-center gap-1.5 text-[11px] text-muted-fg" title="Replay speed (logarithmic 1–50×; most of the travel is the slow 1–5× range). Adjustable while playing.">
+          <label class="flex items-center gap-1.5 text-[11px] text-muted-fg" :title="$t('viewer.replaySpeedLogarithmic150')">
             <input v-model.number="speedPos" type="range" min="0" max="100" step="1"
               class="w-24 accent-primary cursor-pointer" />
             <span class="font-mono tabular-nums text-foreground w-10 text-right">{{ playbackSpeed }}×</span>
@@ -836,7 +839,7 @@ const activeColorLabel = computed(() =>
 
         <!-- Group 2 · Camera (cinematic profile + follow toggle) -->
         <div class="flex items-center gap-2 pr-3 border-r border-border">
-          <label class="flex items-center gap-1 text-[11px] text-muted-fg" title="Replay camera profile">
+          <label class="flex items-center gap-1 text-[11px] text-muted-fg" :title="$t('viewer.replayCameraProfile')">
             <Camera :size="11" />
             <select v-model="replayStrategy"
               class="text-[11px] bg-background border border-border rounded px-1.5 py-0.5">
@@ -850,20 +853,20 @@ const activeColorLabel = computed(() =>
             :class="isFollowing
               ? 'border-primary text-primary bg-primary/5 hover:bg-primary/10'
               : 'border-border text-muted-fg hover:text-foreground hover:bg-muted/40'"
-            :title="isFollowing ? 'Following cursor — click to unlock map' : 'Click to follow cursor'"
+            :title="isFollowing ? $t('viewer.followingCursorClickToUnlock') : $t('viewer.clickToFollowCursor')"
             @click="toggleFollow">
             <component :is="isFollowing ? Crosshair : LockOpen" :size="11" />
-            <span>{{ isFollowing ? 'Follow' : 'Free' }}</span>
+            <span>{{ isFollowing ? $t('viewer.follow') : $t('viewer.free') }}</span>
           </button>
           <!-- Uncontrolled (standalone) only — in ToursView these toggles live in
                the top toolbar next to "Tours". -->
-          <label v-if="!overlaysControlled && hasPhotos" class="inline-flex items-center gap-1 text-[11px] text-muted-fg cursor-pointer select-none" title="Show photo pins + replay fades">
+          <label v-if="!overlaysControlled && hasPhotos" class="inline-flex items-center gap-1 text-[11px] text-muted-fg cursor-pointer select-none" :title="$t('viewer.showPhotoPinsReplayFades')">
             <input type="checkbox" v-model="showPhotosInternal" class="accent-primary" />
-            <span>Photos</span>
+            <span>{{ $t('common.photos') }}</span>
           </label>
-          <label v-if="!overlaysControlled && hasHighlights" class="inline-flex items-center gap-1 text-[11px] text-muted-fg cursor-pointer select-none" title="Show auto-detected passes crossed + named peaks">
+          <label v-if="!overlaysControlled && hasHighlights" class="inline-flex items-center gap-1 text-[11px] text-muted-fg cursor-pointer select-none" :title="$t('common.showAutoDetectedPassesCrossed')">
             <input type="checkbox" v-model="showHighlightsInternal" class="accent-primary" />
-            <span>Highlights</span>
+            <span>{{ $t('common.highlights') }}</span>
           </label>
         </div>
 
@@ -872,7 +875,7 @@ const activeColorLabel = computed(() =>
              Tours list and just crowds the toolbar. -->
         <div class="flex items-center gap-2 min-w-0 flex-1">
           <template v-if="activeIndex != null && withDist[activeIndex]">
-            <span class="text-[11px] font-mono text-muted-fg">{{ withDist[activeIndex].distKm.toFixed(2) }} km</span>
+            <span class="text-[11px] font-mono text-muted-fg">{{ fmtNum(withDist[activeIndex].distKm, 2) }} km</span>
             <span v-if="withDist[activeIndex].altM != null" class="text-[11px] font-mono text-muted-fg">{{ Math.round(withDist[activeIndex].altM!) }} m</span>
             <span v-if="withDist[activeIndex].hr != null" class="text-[11px] font-mono text-red-400">{{ withDist[activeIndex].hr }} bpm</span>
           </template>
@@ -883,31 +886,31 @@ const activeColorLabel = computed(() =>
           <div class="inline-flex rounded-md border border-border overflow-hidden text-[10px] font-medium">
             <button class="px-2 py-0.5 transition-colors"
               :class="bottomView === 'graph' ? 'bg-primary/15 text-primary' : 'text-muted-fg hover:bg-muted/40'"
-              @click="bottomView = 'graph'">Graph</button>
+              @click="bottomView = 'graph'">{{ $t('viewer.graph') }}</button>
             <button class="px-2 py-0.5 border-l border-border transition-colors inline-flex items-center gap-1"
               :class="bottomView === 'photos' ? 'bg-primary/15 text-primary' : 'text-muted-fg hover:bg-muted/40'"
               @click="bottomView = 'photos'">
-              <ImagePlus :size="10" /> Photos<span v-if="hasPhotos" class="opacity-60">· {{ media!.length }}</span>
+              <ImagePlus :size="10" /> {{ $t('common.photos') }}<span v-if="hasPhotos" class="opacity-60">· {{ media!.length }}</span>
             </button>
             <button class="px-2 py-0.5 border-l border-border transition-colors inline-flex items-center gap-1"
               :class="bottomView === 'stats' ? 'bg-primary/15 text-primary' : 'text-muted-fg hover:bg-muted/40'"
               @click="bottomView = 'stats'">
-              <Gauge :size="10" /> Stats
+              <Gauge :size="10" /> {{ $t('viewer.stats') }}
             </button>
             <button class="px-2 py-0.5 border-l border-border transition-colors inline-flex items-center gap-1"
               :class="bottomView === 'compare' ? 'bg-primary/15 text-primary' : 'text-muted-fg hover:bg-muted/40'"
               @click="bottomView = 'compare'">
-              <Swords :size="10" /> Compare<span v-if="similarRides && similarRides.length" class="opacity-60">· {{ similarRides.length }}</span>
+              <Swords :size="10" /> {{ $t('common.compare') }}<span v-if="similarRides && similarRides.length" class="opacity-60">· {{ similarRides.length }}</span>
             </button>
             <button class="px-2 py-0.5 border-l border-border transition-colors inline-flex items-center gap-1"
               :class="bottomView === 'markers' ? 'bg-primary/15 text-primary' : 'text-muted-fg hover:bg-muted/40'"
               @click="bottomView = 'markers'">
-              <MapPin :size="10" /> Markers<span v-if="markers && markers.length" class="opacity-60">· {{ markers.length }}</span>
+              <MapPin :size="10" /> {{ $t('common.markers') }}<span v-if="markers && markers.length" class="opacity-60">· {{ markers.length }}</span>
             </button>
             <button class="px-2 py-0.5 border-l border-border transition-colors inline-flex items-center gap-1"
               :class="bottomView === 'attributes' ? 'bg-primary/15 text-primary' : 'text-muted-fg hover:bg-muted/40'"
               @click="bottomView = 'attributes'">
-              <Tags :size="10" /> Events
+              <Tags :size="10" /> {{ $t('common.events') }}
             </button>
           </div>
           <!-- Two fold knobs: ▲ grows the panel to a 50/50 split (toggle back to
@@ -915,11 +918,11 @@ const activeColorLabel = computed(() =>
           <div class="inline-flex items-center rounded-md border border-border overflow-hidden">
             <button class="px-1.5 py-0.5 transition-colors"
               :class="statsExpanded ? 'bg-primary/15 text-primary' : 'text-muted-fg hover:bg-muted/40'"
-              :title="statsExpanded ? 'Back to saved split' : 'Expand panel — 50/50 split'" @click="toggleStats">
+              :title="statsExpanded ? $t('viewer.backToSavedSplit') : $t('viewer.expandPanel5050Split')" @click="toggleStats">
               <ChevronUp :size="13" />
             </button>
             <button class="px-1.5 py-0.5 border-l border-border text-muted-fg hover:bg-muted/40 transition-colors"
-              title="Fold panel down — map full height" @click="toggleChart">
+              :title="$t('viewer.foldPanelDownMapFull')" @click="toggleChart">
               <ChevronDown :size="13" />
             </button>
           </div>
@@ -948,30 +951,30 @@ const activeColorLabel = computed(() =>
         <!-- Header: legend (public vs personal) + Add / Find-photos actions. -->
         <div class="flex items-center gap-3 px-1 pb-2 text-[10px] text-muted-fg">
           <template v-if="hasPhotos">
-            <span class="font-medium uppercase tracking-wide opacity-70">Photos</span>
+            <span class="font-medium uppercase tracking-wide opacity-70">{{ $t('common.photos') }}</span>
             <span v-if="hasPublic" class="inline-flex items-center gap-1">
-              <span class="photo-legend-dot photo-legend-dot--public"><Globe :size="9" /></span>Public domain
+              <span class="photo-legend-dot photo-legend-dot--public"><Globe :size="9" /></span>{{ $t('common.publicDomain') }}
             </span>
             <span v-if="hasPersonal" class="inline-flex items-center gap-1">
-              <span class="photo-legend-dot photo-legend-dot--personal"><UserRound :size="9" /></span>Personal
+              <span class="photo-legend-dot photo-legend-dot--personal"><UserRound :size="9" /></span>{{ $t('common.personal') }}
             </span>
           </template>
           <label
             class="ml-auto inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border border-border text-muted-fg hover:text-primary hover:border-primary hover:bg-primary/10 transition-colors active:scale-95 cursor-pointer"
             :class="uploadingMedia ? 'opacity-50 pointer-events-none' : ''"
-            title="Add photos/videos to this ride (or drag &amp; drop them here)">
+            :title="$t('viewer.addPhotosVideosToRide')">
             <ImagePlus :size="11" />
-            <span>{{ uploadingMedia ? 'Uploading…' : 'Add photos' }}</span>
+            <span>{{ uploadingMedia ? $t('common.uploading') : $t('viewer.addPhotos') }}</span>
             <input type="file" accept="image/*,video/*" multiple class="hidden"
               @change="addMedia(($event.target as HTMLInputElement).files); ($event.target as HTMLInputElement).value = ''" />
           </label>
           <button
             class="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border border-border text-muted-fg hover:text-primary hover:border-primary hover:bg-primary/10 transition-colors active:scale-95 disabled:opacity-50"
-            title="Find Creative-Commons photos along this route (Wikimedia Commons)"
+            :title="$t('viewer.findCreativeCommonsPhotosAlong')"
             :disabled="discovering"
             @click="findPhotos">
             <Globe :size="11" />
-            <span>{{ discovering ? 'Finding…' : 'Find photos' }}</span>
+            <span>{{ discovering ? $t('viewer.finding') : $t('viewer.findPhotos') }}</span>
           </button>
         </div>
         <div v-if="hasPhotos" class="grid gap-2" style="grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));">
@@ -988,7 +991,7 @@ const activeColorLabel = computed(() =>
             <button type="button"
               class="absolute top-1 left-1 z-10 inline-flex items-center justify-center w-5 h-5 rounded-full
                      bg-red-600/90 text-white opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-700 ring-1 ring-white/50"
-              title="Delete photo"
+              :title="$t('common.deletePhoto')"
               @click.stop="removePhoto(m)">
               <Trash2 :size="11" />
             </button>
@@ -998,7 +1001,7 @@ const activeColorLabel = computed(() =>
                      bg-black/55 text-white opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/80
                      disabled:opacity-40"
               :disabled="movingPhoto === m.name"
-              title="Move to personal photos"
+              :title="$t('viewer.moveToPersonalPhotos')"
               @click.stop="moveToPersonal(m)">
               <UserRound :size="11" />
             </button>
@@ -1012,7 +1015,7 @@ const activeColorLabel = computed(() =>
         </div>
         <div v-else class="h-full flex flex-col items-center justify-center text-center text-[11px] text-muted-fg gap-1">
           <ImagePlus :size="20" class="opacity-50" />
-          <span>No photos yet. Drag &amp; drop photos here, use “Add photos”, or “Find photos”.</span>
+          <span>{{ $t('viewer.noPhotosYetDragDrop') }}</span>
         </div>
       </div>
 
@@ -1025,7 +1028,7 @@ const activeColorLabel = computed(() =>
         <template v-if="similarRides && similarRides.length">
           <!-- Tick rides to race; pressing Play collapses this to just the racers. -->
           <div v-if="!isPlaying" class="text-[10px] text-muted-fg px-1 pb-0.5">
-            Same route by GPS overlap or shared tag — tick rides to race, then press <b>Play</b>.
+            <RichText :text="$t('viewer.compareHint')" />
           </div>
           <!-- Each row: [✓] [colour dot + match badge] [ body ]. While racing the
                body IS the bar (the ride's title is redundant — the top toolbar
@@ -1045,8 +1048,8 @@ const activeColorLabel = computed(() =>
                    tag). The relative day sits next to it for context. -->
               <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded whitespace-nowrap tabular-nums"
                 :class="s.matchType === 'tag' ? 'bg-slate-500/20 text-slate-400' : 'bg-emerald-500/20 text-emerald-500'"
-                :title="(s.startTime ? new Date(s.startTime).toLocaleDateString() : '') + (s.matchType === 'tag' ? ' · tag match' : ` · ${Math.round(s.score * 100)}% GPS overlap`)">
-                {{ s.matchType === 'tag' ? 'tag' : Math.round(s.score * 100) + '%' }}
+                :title="(s.startTime ? new Date(s.startTime).toLocaleDateString(formatLocale) : '') + (s.matchType === 'tag' ? ' · ' + $t('viewer.tagMatch') : ' · ' + $t('viewer.gpsOverlap', { percent: Math.round(s.score * 100) }))">
+                {{ s.matchType === 'tag' ? $t('viewer.tag') : Math.round(s.score * 100) + '%' }}
               </span>
               <span class="text-[9px] text-muted-fg whitespace-nowrap">{{ relativeDay(s.startTime) }}</span>
             </span>
@@ -1056,7 +1059,7 @@ const activeColorLabel = computed(() =>
                  reads "how close is this race" at a glance. `transition-[width]`
                  makes it glide rather than teleport across replay gaps. -->
             <span v-if="isComparing && selectedCompareIds.includes(s.id)" class="relative flex-1 min-w-0 h-6">
-              <span class="absolute left-1/2 top-1 bottom-1 w-px bg-border/60 z-0" title="You" />
+              <span class="absolute left-1/2 top-1 bottom-1 w-px bg-border/60 z-0" :title="$t('viewer.you')" />
               <!-- ahead → expand right -->
               <span v-if="aheadOf(s.id)"
                 class="absolute top-0 bottom-0 left-1/2 flex items-center justify-start gap-1.5 pl-2.5 pr-2 rounded-full text-[12px] font-bold text-white whitespace-nowrap shadow z-[1] transition-[width] duration-300 ease-out"
@@ -1076,7 +1079,7 @@ const activeColorLabel = computed(() =>
                 class="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-3 rounded-full text-[12px] font-bold text-white shadow z-[1]"
                 :style="{ background: gapColor(s.id) }">
                 <span v-if="hrOf(s.id) != null" class="tabular-nums" :style="{ color: hrColor(hrOf(s.id)) }">{{ hrOf(s.id) }}♥</span>
-                <span>even</span>
+                <span>{{ $t('viewer.even') }}</span>
               </span>
             </span>
             <!-- Idle: title + date so you can choose what to race. -->
@@ -1087,35 +1090,35 @@ const activeColorLabel = computed(() =>
                      the open ride's rider (compare spans all users). -->
                 <span v-if="s.riderName && s.riderName !== activity?.riderName"
                   class="shrink-0 inline-flex items-center gap-0.5 text-[9px] px-1 py-0.5 rounded bg-primary/10 text-primary"
-                  :title="`Ridden by ${s.riderName}`">
+                  :title="$t('viewer.riddenBy', { name: s.riderName })">
                   <UserRound :size="9" />{{ s.riderName }}
                 </span>
               </span>
               <span class="shrink-0 text-[10px] text-muted-fg">
-                {{ s.startTime ? new Date(s.startTime).toLocaleDateString() : '' }}
-                <template v-if="s.distanceKm"> · {{ s.distanceKm.toFixed(1) }} km</template>
+                {{ s.startTime ? new Date(s.startTime).toLocaleDateString(formatLocale) : '' }}
+                <template v-if="s.distanceKm"> · {{ fmtNum(s.distanceKm, 1) }} km</template>
               </span>
             </span>
           </label>
         </template>
         <div v-else class="h-full flex flex-col items-center justify-center text-center text-[11px] text-muted-fg gap-1">
           <Swords :size="20" class="opacity-50" />
-          <span>No similar rides found yet. Ride a route twice, or tag rides to group them.</span>
+          <span>{{ $t('viewer.noSimilarRidesFoundYet') }}</span>
         </div>
       </div>
 
       <!-- Markers view — filterable table; click a row to jump, trash to delete. -->
       <div v-else-if="!chartCollapsed && bottomView === 'markers'" class="flex-1 min-h-0 flex flex-col">
         <div class="px-2 pt-2 pb-1">
-          <input v-model="markerFilter" type="text" placeholder="Filter markers…"
+          <input v-model="markerFilter" type="text" :placeholder="$t('common.filterMarkers')"
             class="w-full px-2 py-1 text-[12px] rounded-md border border-border bg-background text-foreground focus:outline-none focus:border-primary" />
         </div>
         <div class="flex-1 min-h-0 overflow-y-auto px-2 pb-2 custom-scrollbar">
           <table v-if="sortedMarkers.length" class="w-full text-[11px] border-collapse">
             <thead class="sticky top-0 bg-background z-10">
               <tr class="text-[10px] uppercase tracking-wide text-muted-fg border-b border-border">
-                <th class="py-1 pr-2 text-left font-semibold cursor-pointer select-none" @click="setSort('label')">Name<span v-if="markerSort.key === 'label'">{{ markerSort.dir === 'asc' ? ' ▲' : ' ▼' }}</span></th>
-                <th class="py-1 pr-2 text-left font-semibold cursor-pointer select-none w-20" @click="setSort('category')">Type<span v-if="markerSort.key === 'category'">{{ markerSort.dir === 'asc' ? ' ▲' : ' ▼' }}</span></th>
+                <th class="py-1 pr-2 text-left font-semibold cursor-pointer select-none" @click="setSort('label')">{{ $t('common.name') }}<span v-if="markerSort.key === 'label'">{{ markerSort.dir === 'asc' ? ' ▲' : ' ▼' }}</span></th>
+                <th class="py-1 pr-2 text-left font-semibold cursor-pointer select-none w-20" @click="setSort('category')">{{ $t('common.type') }}<span v-if="markerSort.key === 'category'">{{ markerSort.dir === 'asc' ? ' ▲' : ' ▼' }}</span></th>
                 <th class="py-1 w-14"></th>
               </tr>
             </thead>
@@ -1135,10 +1138,10 @@ const activeColorLabel = computed(() =>
                 </td>
                 <td class="py-1.5 pr-2 text-muted-fg">{{ markerCat(m.category).label }}</td>
                 <td class="py-1.5 text-right whitespace-nowrap">
-                  <button class="btn-icon btn-icon-primary" title="Edit marker" @click.stop="editMarker(m)">
+                  <button class="btn-icon btn-icon-primary" :title="$t('viewer.editMarker')" @click.stop="editMarker(m)">
                     <Pencil :size="13" />
                   </button>
-                  <button class="btn-icon btn-icon-danger" title="Delete marker" @click.stop="removeMarker(m.id)">
+                  <button class="btn-icon btn-icon-danger" :title="$t('viewer.deleteMarker')" @click.stop="removeMarker(m.id)">
                     <Trash2 :size="13" />
                   </button>
                 </td>
@@ -1147,7 +1150,7 @@ const activeColorLabel = computed(() =>
           </table>
           <div v-else class="h-full flex flex-col items-center justify-center text-center text-[11px] text-muted-fg gap-1 py-6">
             <MapPin :size="20" class="opacity-50" />
-            <span>{{ (markers && markers.length) ? 'No markers match the filter.' : 'No markers yet. Middle-click or right-double-click the map to add one.' }}</span>
+            <span>{{ (markers && markers.length) ? $t('viewer.noMarkersMatchFilter') : $t('viewer.noMarkersYetMiddleClick') }}</span>
           </div>
         </div>
       </div>
@@ -1165,7 +1168,7 @@ const activeColorLabel = computed(() =>
           <img v-else :src="galleryPhoto.url" :alt="galleryPhoto.name" class="photo-popover__img" />
           <figcaption class="photo-popover__cap">{{ galleryPhoto.name }}</figcaption>
         </figure>
-        <button class="photo-popover__close" title="Close (Esc)" @click="closeGalleryPhoto">×</button>
+        <button class="photo-popover__close" :title="$t('common.closeEsc')" @click="closeGalleryPhoto">×</button>
       </div>
     </Pane>
   </Splitpanes>

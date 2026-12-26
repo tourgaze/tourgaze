@@ -1,5 +1,6 @@
 import { distanceM } from '@/lib/geo'
 import type { TrackPoint } from '@/api/client'
+import { tr } from '@/i18n'
 
 /**
  * Replay camera "strategies" — the cinematic profiles the user picks in the
@@ -60,8 +61,8 @@ export const REPLAY_STRATEGIES: ReplayStrategyConfig[] = [
   // (follow / topdown below).
   {
     id: 'drone',
-    label: 'Drone',
-    description: 'Quadcopter feel — leans into the terrain for an elevation view, smooth tight follow. Reads like footage from a DJI hovering close behind you.',
+    label: tr('cameras.drone'),
+    description: tr('cameras.quadcopterFeelLeansIntoTerrain'),
     // "Trench run": camera sits low behind the rider, steeply pitched so you look
     // straight down the road/valley ahead (the rider rushing forward, world coming
     // at you). Rider a bit below centre with a lead up the road so the "trench"
@@ -82,8 +83,8 @@ export const REPLAY_STRATEGIES: ReplayStrategyConfig[] = [
   },
   {
     id: 'helicopter',
-    label: 'Helicopter',
-    description: 'US chase-chopper style. Camera hangs off the right side, road runs along one half of the frame, big slow swings between pre-planned shots.',
+    label: tr('cameras.helicopter'),
+    description: tr('cameras.usChaseChopperStyleCamera'),
     pitch: 78, pitchFlat: 40,
     bearingMode: 'smoothed', smoothAlpha: 0.04,
     lookAhead: 25,
@@ -94,8 +95,8 @@ export const REPLAY_STRATEGIES: ReplayStrategyConfig[] = [
   },
   {
     id: 'follow',
-    label: 'Follow (north-up)',
-    description: 'Map north stays up — no rotation, easy to track street names.',
+    label: tr('cameras.followNorthUp'),
+    description: tr('cameras.mapNorthStaysUpNo'),
     pitch: 0, pitchFlat: 0,
     bearingMode: 'fixed', smoothAlpha: 1,
     lookAhead: 0,
@@ -106,8 +107,8 @@ export const REPLAY_STRATEGIES: ReplayStrategyConfig[] = [
   },
   {
     id: 'topdown',
-    label: 'Top-down',
-    description: 'Bird\'s eye — pure 2D, locked north.',
+    label: tr('cameras.topDown'),
+    description: tr('cameras.birdsEyePure2dLocked'),
     pitch: 0, pitchFlat: 0,
     bearingMode: 'fixed', smoothAlpha: 1,
     lookAhead: 0,

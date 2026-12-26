@@ -35,11 +35,11 @@ function navigate(to: 'inbox' | 'tours' | 'dashboard' | 'markers' | 'settings' |
 <template>
   <aside class="w-14 flex-shrink-0 flex flex-col items-center py-3 justify-between z-30 border-r border-border bg-background shadow-sm h-full">
     <div class="flex flex-col items-center gap-1 w-full px-1">
-      <button class="btn-icon w-10 h-10" :class="active === 'tours' ? 'nav-active' : ''" title="Tours (browse + filter + group)" @click="navigate('tours')">
+      <button class="btn-icon w-10 h-10" :class="active === 'tours' ? 'nav-active' : ''" :title="$t('nav.toursBrowseFilterGroup')" @click="navigate('tours')">
         <ClimbingGoat :size="26" />
       </button>
 
-      <button class="btn-icon w-10 h-10 relative" :class="active === 'inbox' ? 'nav-active' : ''" title="Inbox (pending review)" @click="navigate('inbox')">
+      <button class="btn-icon w-10 h-10 relative" :class="active === 'inbox' ? 'nav-active' : ''" :title="$t('nav.inboxPendingReview')" @click="navigate('inbox')">
         <Inbox :size="20" />
         <span v-if="pendingCount > 0"
           class="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-amber-500 text-white text-[9px] font-bold leading-[16px] text-center">
@@ -47,20 +47,20 @@ function navigate(to: 'inbox' | 'tours' | 'dashboard' | 'markers' | 'settings' |
         </span>
       </button>
 
-      <button class="btn-icon w-10 h-10" :class="active === 'dashboard' ? 'nav-active' : ''" title="Dashboard (stats)" @click="navigate('dashboard')">
+      <button class="btn-icon w-10 h-10" :class="active === 'dashboard' ? 'nav-active' : ''" :title="$t('nav.dashboardStats')" @click="navigate('dashboard')">
         <BarChart3 :size="20" />
       </button>
 
-      <button class="btn-icon w-10 h-10" :class="active === 'markers' ? 'nav-active' : ''" title="Markers (all points of interest)" @click="navigate('markers')">
+      <button class="btn-icon w-10 h-10" :class="active === 'markers' ? 'nav-active' : ''" :title="$t('nav.markersAllPointsOfInterest')" @click="navigate('markers')">
         <MapPin :size="20" />
       </button>
     </div>
 
     <div class="flex flex-col items-center gap-1 w-full px-1">
-      <button class="btn-icon w-10 h-10" :class="active === 'about' ? 'nav-active' : ''" title="About TourGaze" @click="navigate('about')">
+      <button class="btn-icon w-10 h-10" :class="active === 'about' ? 'nav-active' : ''" :title="$t('nav.aboutTourgaze')" @click="navigate('about')">
         <Info :size="20" />
       </button>
-      <button class="btn-icon w-10 h-10" :class="active === 'settings' ? 'nav-active' : ''" title="Settings" @click="navigate('settings')">
+      <button class="btn-icon w-10 h-10" :class="active === 'settings' ? 'nav-active' : ''" :title="$t('common.settings')" @click="navigate('settings')">
         <Settings :size="20" />
       </button>
     </div>

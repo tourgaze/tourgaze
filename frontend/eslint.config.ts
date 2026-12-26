@@ -37,6 +37,12 @@ export default tseslint.config(
       'vue/multiline-html-element-content-newline': 'off',
       'vue/attributes-order': 'off',
       'vue/attribute-hyphenation': 'off',
+      // Interface texts belong into src/i18n/locales/en.json (see CONTRIBUTING.md, Translations).
+      'vue/no-bare-strings-in-template': ['error', {
+        // units, symbols and names that are the same in every language
+        allowlist: ['km', 'km/h', 'm', 'm/h', 'kg', 'bpm', 'rpm', 'W', 'kJ', 'kcal', 'VAM', '(TRIMP)', 'SHA-256', 'TourGaze', 'Garmin FIT SDK', 'tourgaze/tourgaze-testdata', 'Europe/Berlin', 'X:\\garmin\\activity', 'https://…/{z}/{x}/{y}.png', 'https://…/style.json', '2D', 'F2', 'v', '(', ')', '—', '*', '/', '%', '·', '@', '×', '✕', '✓', '⚠', '⌁', '→', '←', '↑↓', '↵', 'Δ', '🌧️', '⊙', '~', 'Z', '♥'],
+        attributes: { '/.+/': ['title', 'aria-label', 'aria-placeholder', 'aria-roledescription', 'aria-valuetext', 'alt', 'placeholder', 'message', 'description', 'confirm-label', 'input-placeholder'] },
+      }],
     },
   },
 )

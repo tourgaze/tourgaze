@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { fmtClock } from '@/lib/format'
+import { fmtClock, fmtNum } from '@/lib/format'
 import { computed, ref } from 'vue'
 import type { RideStats } from '@/composables/useRideStats'
 import type { HrZone } from '@/composables/useHrZones'
@@ -38,13 +38,13 @@ const isOpen = (k: string) => !collapsed.value.has(k)
       <section>
         <button type="button" class="stat-h" @click="toggle('summary')">
           <component :is="isOpen('summary') ? ChevronDown : ChevronRight" :size="11" class="opacity-60" />
-          <Gauge :size="12" /> Summary
+          <Gauge :size="12" /> {{ $t('stats.summary') }}
         </button>
         <div v-show="isOpen('summary')" class="stat-grid">
-          <div class="stat-card"><span class="stat-val">{{ stats.distanceKm }}</span><span class="stat-unit">km</span><span class="stat-lbl">Distance</span></div>
-          <div class="stat-card"><span class="stat-val">{{ fmtClock(stats.movingTimeS) }}</span><span class="stat-lbl">Moving time</span></div>
-          <div class="stat-card"><span class="stat-val">{{ stats.avgSpeedKmh ?? '—' }}</span><span class="stat-unit">km/h</span><span class="stat-lbl">Avg speed</span></div>
-          <div class="stat-card"><span class="stat-val">{{ stats.maxSpeedKmh ?? '—' }}</span><span class="stat-unit">km/h</span><span class="stat-lbl">Max speed</span></div>
+          <div class="stat-card"><span class="stat-val">{{ fmtNum(stats.distanceKm) }}</span><span class="stat-unit">km</span><span class="stat-lbl">{{ $t('common.distance') }}</span></div>
+          <div class="stat-card"><span class="stat-val">{{ fmtClock(stats.movingTimeS) }}</span><span class="stat-lbl">{{ $t('common.movingTime') }}</span></div>
+          <div class="stat-card"><span class="stat-val">{{ fmtNum(stats.avgSpeedKmh) }}</span><span class="stat-unit">km/h</span><span class="stat-lbl">{{ $t('common.avgSpeed') }}</span></div>
+          <div class="stat-card"><span class="stat-val">{{ fmtNum(stats.maxSpeedKmh) }}</span><span class="stat-unit">km/h</span><span class="stat-lbl">{{ $t('common.maxSpeed') }}</span></div>
         </div>
       </section>
 
@@ -52,12 +52,12 @@ const isOpen = (k: string) => !collapsed.value.has(k)
       <section>
         <button type="button" class="stat-h" @click="toggle('climbing')">
           <component :is="isOpen('climbing') ? ChevronDown : ChevronRight" :size="11" class="opacity-60" />
-          <Mountain :size="12" /> Climbing
+          <Mountain :size="12" /> {{ $t('stats.climbing') }}
         </button>
         <div v-show="isOpen('climbing')" class="stat-grid">
-          <div class="stat-card"><span class="stat-val">{{ stats.ascentM }}</span><span class="stat-unit">m</span><span class="stat-lbl">Ascent</span></div>
-          <div class="stat-card"><span class="stat-val">{{ stats.descentM }}</span><span class="stat-unit">m</span><span class="stat-lbl">Descent</span></div>
-          <div class="stat-card"><span class="stat-val">{{ stats.maxGradePct ?? '—' }}</span><span class="stat-unit">%</span><span class="stat-lbl">Max grade</span></div>
+          <div class="stat-card"><span class="stat-val">{{ stats.ascentM }}</span><span class="stat-unit">m</span><span class="stat-lbl">{{ $t('stats.ascent') }}</span></div>
+          <div class="stat-card"><span class="stat-val">{{ stats.descentM }}</span><span class="stat-unit">m</span><span class="stat-lbl">{{ $t('stats.descent') }}</span></div>
+          <div class="stat-card"><span class="stat-val">{{ fmtNum(stats.maxGradePct) }}</span><span class="stat-unit">%</span><span class="stat-lbl">{{ $t('stats.maxGrade') }}</span></div>
           <div class="stat-card"><span class="stat-val">{{ stats.vamMh ?? '—' }}</span><span class="stat-unit">m/h</span><span class="stat-lbl">VAM</span></div>
         </div>
       </section>
@@ -66,15 +66,15 @@ const isOpen = (k: string) => !collapsed.value.has(k)
       <section v-if="stats.avgHr != null">
         <button type="button" class="stat-h" @click="toggle('hr')">
           <component :is="isOpen('hr') ? ChevronDown : ChevronRight" :size="11" class="opacity-60" />
-          <HeartPulse :size="12" /> Heart rate
+          <HeartPulse :size="12" /> {{ $t('common.heartRate') }}
         </button>
         <div v-show="isOpen('hr')" class="stat-grid">
-          <div class="stat-card"><span class="stat-val">{{ stats.avgHr }}</span><span class="stat-unit">bpm</span><span class="stat-lbl">Avg HR</span></div>
-          <div class="stat-card"><span class="stat-val">{{ stats.maxHr ?? '—' }}</span><span class="stat-unit">bpm</span><span class="stat-lbl">Max HR</span></div>
-          <div class="stat-card"><span class="stat-val">{{ stats.trimp ?? '—' }}</span><span class="stat-lbl">Training load <span class="opacity-60">(TRIMP)</span></span></div>
+          <div class="stat-card"><span class="stat-val">{{ stats.avgHr }}</span><span class="stat-unit">bpm</span><span class="stat-lbl">{{ $t('common.avgHr') }}</span></div>
+          <div class="stat-card"><span class="stat-val">{{ stats.maxHr ?? '—' }}</span><span class="stat-unit">bpm</span><span class="stat-lbl">{{ $t('common.maxHr') }}</span></div>
+          <div class="stat-card"><span class="stat-val">{{ stats.trimp ?? '—' }}</span><span class="stat-lbl">{{ $t('stats.trainingLoad') }} <span class="opacity-60">(TRIMP)</span></span></div>
           <div class="stat-card">
-            <span class="stat-val" :class="decoupleTone">{{ stats.decouplingPct != null ? stats.decouplingPct + '%' : '—' }}</span>
-            <span class="stat-lbl">Aerobic decoupling</span>
+            <span class="stat-val" :class="decoupleTone">{{ stats.decouplingPct != null ? fmtNum(stats.decouplingPct) + '%' : '—' }}</span>
+            <span class="stat-lbl">{{ $t('stats.aerobicDecoupling') }}</span>
           </div>
         </div>
         <div v-show="isOpen('hr')" v-if="zones && zones.length && (totalSec ?? 0) > 0" class="mt-1.5 rounded overflow-hidden">
@@ -86,11 +86,11 @@ const isOpen = (k: string) => !collapsed.value.has(k)
       <section v-if="stats.measuredAvgPowerW != null">
         <button type="button" class="stat-h" @click="toggle('powerMeter')">
           <component :is="isOpen('powerMeter') ? ChevronDown : ChevronRight" :size="11" class="opacity-60" />
-          <Zap :size="12" /> Power <span class="stat-est">meter</span>
+          <Zap :size="12" /> {{ $t('common.power') }} <span class="stat-est">{{ $t('stats.powerMeter') }}</span>
         </button>
         <div v-show="isOpen('powerMeter')" class="stat-grid">
-          <div class="stat-card"><span class="stat-val">{{ stats.measuredAvgPowerW }}</span><span class="stat-unit">W</span><span class="stat-lbl">Avg power</span></div>
-          <div class="stat-card"><span class="stat-val">{{ stats.measuredMaxPowerW ?? '—' }}</span><span class="stat-unit">W</span><span class="stat-lbl">Max power</span></div>
+          <div class="stat-card"><span class="stat-val">{{ stats.measuredAvgPowerW }}</span><span class="stat-unit">W</span><span class="stat-lbl">{{ $t('stats.avgPower') }}</span></div>
+          <div class="stat-card"><span class="stat-val">{{ stats.measuredMaxPowerW ?? '—' }}</span><span class="stat-unit">W</span><span class="stat-lbl">{{ $t('stats.maxPower') }}</span></div>
         </div>
       </section>
 
@@ -98,11 +98,11 @@ const isOpen = (k: string) => !collapsed.value.has(k)
       <section v-if="stats.avgCadence != null">
         <button type="button" class="stat-h" @click="toggle('cadence')">
           <component :is="isOpen('cadence') ? ChevronDown : ChevronRight" :size="11" class="opacity-60" />
-          <RotateCw :size="12" /> Cadence
+          <RotateCw :size="12" /> {{ $t('common.cadence') }}
         </button>
         <div v-show="isOpen('cadence')" class="stat-grid">
-          <div class="stat-card"><span class="stat-val">{{ stats.avgCadence }}</span><span class="stat-unit">rpm</span><span class="stat-lbl">Avg cadence</span></div>
-          <div class="stat-card"><span class="stat-val">{{ stats.maxCadence ?? '—' }}</span><span class="stat-unit">rpm</span><span class="stat-lbl">Max cadence</span></div>
+          <div class="stat-card"><span class="stat-val">{{ stats.avgCadence }}</span><span class="stat-unit">rpm</span><span class="stat-lbl">{{ $t('stats.avgCadence') }}</span></div>
+          <div class="stat-card"><span class="stat-val">{{ stats.maxCadence ?? '—' }}</span><span class="stat-unit">rpm</span><span class="stat-lbl">{{ $t('stats.maxCadence') }}</span></div>
         </div>
       </section>
 
@@ -110,19 +110,19 @@ const isOpen = (k: string) => !collapsed.value.has(k)
       <section v-if="stats.isCycling && stats.estAvgPowerW != null">
         <button type="button" class="stat-h" @click="toggle('power')">
           <component :is="isOpen('power') ? ChevronDown : ChevronRight" :size="11" class="opacity-60" />
-          <Zap :size="12" /> Power <span class="stat-est">estimated</span>
+          <Zap :size="12" /> {{ $t('common.power') }} <span class="stat-est">{{ $t('stats.powerEstimated') }}</span>
         </button>
         <div v-show="isOpen('power')">
           <div class="stat-grid">
-            <div class="stat-card"><span class="stat-val">{{ stats.estAvgPowerW }}</span><span class="stat-unit">W</span><span class="stat-lbl">Avg power</span></div>
-            <div class="stat-card"><span class="stat-val">{{ stats.estNpW ?? '—' }}</span><span class="stat-unit">W</span><span class="stat-lbl">Normalized (NP)</span></div>
-            <div v-if="stats.estClimbPowerW != null" class="stat-card" title="Average estimated power on climbing segments (>3%). On a climb the estimate is gravity-dominated and barely affected by the fixed aero guess, so it's the most reliable figure here.">
-              <span class="stat-val">{{ stats.estClimbPowerW }}</span><span class="stat-unit">W</span><span class="stat-lbl">Climbing &gt;3%</span>
+            <div class="stat-card"><span class="stat-val">{{ stats.estAvgPowerW }}</span><span class="stat-unit">W</span><span class="stat-lbl">{{ $t('stats.avgPower') }}</span></div>
+            <div class="stat-card"><span class="stat-val">{{ stats.estNpW ?? '—' }}</span><span class="stat-unit">W</span><span class="stat-lbl">{{ $t('stats.normalizedNp') }}</span></div>
+            <div v-if="stats.estClimbPowerW != null" class="stat-card" :title="$t('stats.averageEstimatedPowerOn')">
+              <span class="stat-val">{{ stats.estClimbPowerW }}</span><span class="stat-unit">W</span><span class="stat-lbl">{{ $t('stats.climbingAbove3') }}</span>
             </div>
-            <div class="stat-card"><span class="stat-val">{{ stats.variabilityIndex ?? '—' }}</span><span class="stat-lbl">Variability index</span></div>
-            <div class="stat-card"><span class="stat-val">{{ stats.workKj ?? '—' }}</span><span class="stat-unit">kJ</span><span class="stat-lbl">Work · ~{{ stats.calories ?? '—' }} kcal</span></div>
+            <div class="stat-card"><span class="stat-val">{{ fmtNum(stats.variabilityIndex) }}</span><span class="stat-lbl">{{ $t('stats.variabilityIndex') }}</span></div>
+            <div class="stat-card"><span class="stat-val">{{ stats.workKj ?? '—' }}</span><span class="stat-unit">kJ</span><span class="stat-lbl">{{ $t('common.work') }} · ~{{ stats.calories ?? '—' }} kcal</span></div>
           </div>
-          <p class="stat-foot">Martin et al. (1998) model — most reliable on sustained climbs; flats/descents are noisier (coasting &amp; the fixed aero estimate).</p>
+          <p class="stat-foot">{{ $t('stats.martinEtAl1998Model') }}</p>
         </div>
       </section>
 
@@ -130,12 +130,12 @@ const isOpen = (k: string) => !collapsed.value.has(k)
       <section v-if="stats.bestEfforts.length">
         <button type="button" class="stat-h" @click="toggle('best')">
           <component :is="isOpen('best') ? ChevronDown : ChevronRight" :size="11" class="opacity-60" />
-          <Timer :size="12" /> Best efforts <span class="stat-est">peak avg speed</span>
+          <Timer :size="12" /> {{ $t('stats.bestEfforts') }} <span class="stat-est">{{ $t('stats.peakAvgSpeed') }}</span>
         </button>
         <div v-show="isOpen('best')" class="flex flex-wrap gap-1.5">
           <div v-for="b in stats.bestEfforts" :key="b.label"
             class="flex-1 min-w-[64px] rounded-md border border-border bg-muted/10 px-2 py-1 text-center">
-            <div class="text-sm font-semibold text-foreground">{{ b.speedKmh != null ? b.speedKmh.toFixed(1) : '—' }}<span class="text-[10px] text-muted-fg font-normal"> km/h</span></div>
+            <div class="text-sm font-semibold text-foreground">{{ b.speedKmh != null ? fmtNum(b.speedKmh, 1) : '—' }}<span class="text-[10px] text-muted-fg font-normal"> km/h</span></div>
             <div class="text-[10px] text-muted-fg">{{ b.label }}</div>
           </div>
         </div>
@@ -144,10 +144,10 @@ const isOpen = (k: string) => !collapsed.value.has(k)
 
     <!-- Pinned footer: gradient distribution stays visible while the rest scrolls -->
     <div v-if="stats.gradeBuckets.some(g => g.meters > 0)" class="shrink-0 border-t border-border p-1.5 bg-background">
-      <h3 class="stat-h"><TrendingUp :size="12" /> Gradient distribution</h3>
+      <h3 class="stat-h"><TrendingUp :size="12" /> {{ $t('stats.gradientDistribution') }}</h3>
       <div class="flex h-2.5 w-full rounded-full overflow-hidden border border-border">
         <div v-for="g in stats.gradeBuckets" :key="g.label" :style="{ width: g.pct + '%', background: g.color }"
-          :title="`${g.label}: ${(g.meters / 1000).toFixed(1)} km (${g.pct.toFixed(0)}%)`" />
+          :title="`${g.label}: ${fmtNum(g.meters / 1000, 1)} km (${g.pct.toFixed(0)}%)`" />
       </div>
       <div class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
         <span v-for="g in stats.gradeBuckets" :key="g.label" class="inline-flex items-center gap-1 text-[10px] text-muted-fg">
@@ -158,7 +158,7 @@ const isOpen = (k: string) => !collapsed.value.has(k)
   </div>
 
   <div v-else class="flex-1 min-h-0 flex items-center justify-center text-[11px] text-muted-fg">
-    No track data for stats.
+    {{ $t('stats.noTrackDataForStats') }}
   </div>
 </template>
 

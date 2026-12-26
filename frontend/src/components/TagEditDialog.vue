@@ -6,6 +6,8 @@ import { X, Save, Trash2, AlertTriangle } from '@lucide/vue'
 import { getTags, getActivities, updateTag, deleteTag, getTagImpact, type Tag } from '@/api/client'
 import { useEscapeClose } from '@/composables/useEscapeClose'
 import IconPicker from '@/components/IconPicker.vue'
+import { tr } from '@/i18n'
+import RichText from '@/components/RichText.vue'
 
 /**
  * Matrosdms-style tag editor: rename, recolor, change parent. Cycle-free
@@ -114,10 +116,10 @@ const saveMut = useMutation({
   } as any),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: ['tags'] })
-    push.success({ title: 'Tag saved' })
+    push.success({ title: tr('tags.tagSaved') })
     emit('close')
   },
-  onError: () => push.error('Could not save tag'),
+  onError: () => push.error(tr('tags.couldNotSaveTag')),
 })
 
 const deleteMut = useMutation({
@@ -125,10 +127,10 @@ const deleteMut = useMutation({
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: ['tags'] })
     qc.invalidateQueries({ queryKey: ['activities'] })
-    push.success({ title: 'Tag deleted' })
+    push.success({ title: tr('tags.tagDeleted') })
     emit('close')
   },
-  onError: () => push.error('Could not delete tag'),
+  onError: () => push.error(tr('tags.couldNotDeleteTag')),
 })
 </script>
 
@@ -140,36 +142,36 @@ const deleteMut = useMutation({
       <!-- Header -->
       <div class="flex items-center gap-2 px-4 py-3 border-b border-border">
         <span class="inline-block w-3 h-3 rounded-sm" :style="{ backgroundColor: tag.color || '#9ca3af' }" />
-        <h2 class="text-sm font-semibold">Edit tag</h2>
+        <h2 class="text-sm font-semibold">{{ $t('tags.editTag') }}</h2>
         <button class="btn-icon ml-auto" @click="emit('close')"><X :size="14" /></button>
       </div>
 
       <!-- Form -->
       <div v-if="!showDeleteConfirm" class="p-4 space-y-3">
         <label class="block text-sm">
-          <span class="text-xs font-medium text-muted-fg">Name</span>
+          <span class="text-xs font-medium text-muted-fg">{{ $t('common.name') }}</span>
           <input v-model="name" required
             class="mt-1 block w-full rounded border border-border bg-transparent px-3 py-1.5 text-sm focus:border-primary focus:outline-none" />
         </label>
 
         <div class="grid grid-cols-2 gap-3">
           <label class="block text-sm">
-            <span class="text-xs font-medium text-muted-fg">Color</span>
+            <span class="text-xs font-medium text-muted-fg">{{ $t('common.color') }}</span>
             <input v-model="color" type="color"
               class="mt-1 block w-full h-9 rounded border border-border bg-transparent cursor-pointer" />
           </label>
           <div class="block text-sm">
-            <span class="text-xs font-medium text-muted-fg">Icon</span>
+            <span class="text-xs font-medium text-muted-fg">{{ $t('common.icon') }}</span>
             <div class="mt-1"><IconPicker v-model="icon" /></div>
           </div>
         </div>
 
         <div class="grid grid-cols-1 gap-3">
           <label class="block text-sm">
-            <span class="text-xs font-medium text-muted-fg">Parent</span>
+            <span class="text-xs font-medium text-muted-fg">{{ $t('tags.parent') }}</span>
             <select v-model="parentId"
               class="mt-1 block w-full rounded border border-border bg-transparent px-2 py-1.5 text-xs">
-              <option :value="null">— Root —</option>
+              <option :value="null">{{ $t('tags.rootOption') }}</option>
               <option v-for="o in parentOptions" :key="o.id" :value="o.id">
                 {{ '— '.repeat(o.depth) + o.label }}
               </option>
@@ -178,8 +180,7 @@ const deleteMut = useMutation({
         </div>
 
         <p class="text-[10px] text-muted-fg">
-          Pick <strong>— Root —</strong> to promote this tag to its own top-level category.
-          Tags that would create a cycle are filtered out of the list.
+          <RichText :text="$t('tags.rootHint')" />
         </p>
       </div>
 
@@ -188,17 +189,17 @@ const deleteMut = useMutation({
         <div class="flex items-start gap-2 p-3 rounded border border-amber-300 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 text-xs">
           <AlertTriangle :size="16" class="flex-shrink-0 mt-0.5" />
           <div>
-            <p class="font-semibold mb-1">Delete &ldquo;{{ tag.name }}&rdquo;?</p>
-            <p v-if="impactLoading" class="opacity-70">Checking impact…</p>
+            <p class="font-semibold mb-1">{{ $t('common.deleteNamed', { name: tag.name }) }}</p>
+            <p v-if="impactLoading" class="opacity-70">{{ $t('tags.checkingImpact') }}</p>
             <ul v-else class="list-disc pl-4 space-y-0.5">
-              <li v-if="childCount > 0"><strong>{{ childCount }}</strong> child tag{{ childCount === 1 ? '' : 's' }} will be deleted too (cascade).</li>
-              <li v-if="activityCount > 0"><strong>{{ activityCount }}</strong> activit{{ activityCount === 1 ? 'y' : 'ies' }} currently use this tag (or a descendant); they'll lose those tag links.</li>
-              <li v-if="presetCount > 0"><strong>{{ presetCount }}</strong> filter preset{{ presetCount === 1 ? '' : 's' }} group by it (or a descendant); their grouping will be cleared.</li>
-              <li v-if="childCount === 0 && activityCount === 0 && presetCount === 0">Nothing else depends on it.</li>
+              <li v-if="childCount > 0"><RichText :text="$t('tags.childrenDeleted', childCount)" /></li>
+              <li v-if="activityCount > 0"><RichText :text="$t('tags.ridesAffected', activityCount)" /></li>
+              <li v-if="presetCount > 0"><RichText :text="$t('tags.presetsAffected', presetCount)" /></li>
+              <li v-if="childCount === 0 && activityCount === 0 && presetCount === 0">{{ $t('tags.nothingElseDependsOn') }}</li>
             </ul>
           </div>
         </div>
-        <p class="text-[11px] text-muted-fg">This cannot be undone.</p>
+        <p class="text-[11px] text-muted-fg">{{ $t('tags.cannotBeUndone') }}</p>
       </div>
 
       <!-- Footer -->
@@ -206,30 +207,30 @@ const deleteMut = useMutation({
         <button v-if="!showDeleteConfirm"
           class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded border border-red-300 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
           @click="showDeleteConfirm = true">
-          <Trash2 :size="12" /> Delete
+          <Trash2 :size="12" /> {{ $t('common.delete') }}
         </button>
         <button v-else
           class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded border border-border text-muted-fg hover:text-foreground"
           @click="showDeleteConfirm = false">
-          Back
+          {{ $t('common.back') }}
         </button>
 
         <div class="flex gap-2">
           <button class="px-3 py-1 text-xs font-medium rounded border border-border text-muted-fg hover:text-foreground"
             @click="emit('close')">
-            Cancel
+            {{ $t('common.cancel') }}
           </button>
           <button v-if="!showDeleteConfirm"
             class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded bg-primary text-primary-fg hover:bg-primary/90 disabled:opacity-50"
             :disabled="saveMut.isPending.value || !name.trim()"
             @click="saveMut.mutate()">
-            <Save :size="12" /> {{ saveMut.isPending.value ? 'Saving…' : 'Save' }}
+            <Save :size="12" /> {{ saveMut.isPending.value ? $t('common.saving') : $t('common.save') }}
           </button>
           <button v-else
             class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
             :disabled="deleteMut.isPending.value"
             @click="deleteMut.mutate()">
-            <Trash2 :size="12" /> {{ deleteMut.isPending.value ? 'Deleting…' : 'Delete tag' }}
+            <Trash2 :size="12" /> {{ deleteMut.isPending.value ? $t('common.deleting') : $t('tags.deleteTag') }}
           </button>
         </div>
       </div>

@@ -30,6 +30,8 @@ machine; your data never leaves it.
   sensible activity type and **guesses the gear** from your past similar rides.
 - **Browse & filter** with a faceted mini-language:
   `sport:cycling year:2014..2018 gear:"Race Bike" tag:alpine dist:>50`.
+- **English and German** interface, and more languages if you
+  [help translate](CONTRIBUTING.md#translations).
 - **Hierarchical tags** (a parent matches all descendants), drag-to-apply, recursive filtering.
 - **Gear** (bikes / shoes / …) with per-gear stats and bulk-assign across filtered rides.
 - **Cinematic replay** — drone / helicopter / follow / top-down cameras

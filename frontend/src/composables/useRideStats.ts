@@ -1,6 +1,7 @@
 import { computed, type Ref } from 'vue'
 import type { ActivitySummary, User } from '@/api/client'
 import { estimateMaxHr } from '@/composables/useHrZones'
+import { tr } from '@/i18n'
 
 /**
  * Ride analytics computed client-side from the full-res track. FIT is
@@ -57,12 +58,12 @@ const POWER_GRADE_WIN_M = 30
 const MAX_POWER_GRADE = 0.35
 
 const GRADE_BANDS: { label: string; color: string; lo: number; hi: number }[] = [
-  { label: '↓ steep',  color: '#1d4ed8', lo: -Infinity, hi: -6 },
+  { label: `↓ ${tr('stats.steep')}`,  color: '#1d4ed8', lo: -Infinity, hi: -6 },
   { label: '↓',        color: '#3b82f6', lo: -6, hi: -2 },
-  { label: 'flat',     color: '#9ca3af', lo: -2, hi: 2 },
+  { label: tr('stats.flat'),    color: '#9ca3af', lo: -2, hi: 2 },
   { label: '↑',        color: '#10b981', lo: 2, hi: 6 },
   { label: '↑↑',       color: '#f59e0b', lo: 6, hi: 10 },
-  { label: '↑ steep',  color: '#ef4444', lo: 10, hi: Infinity },
+  { label: `↑ ${tr('stats.steep')}`,  color: '#ef4444', lo: 10, hi: Infinity },
 ]
 
 /** Device-measured cadence/power straight off the activity (no derivation). */

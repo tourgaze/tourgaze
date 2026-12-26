@@ -4,6 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { push } from 'notivue'
 import { getMapProviders, createMapProvider, updateMapProvider, deleteMapProvider, testMapProvider, type MapProvider } from '@/api/client'
 import { Trash2, Map as MapIcon, Pencil, Check, X, Plus, Wifi, Loader2 } from '@lucide/vue'
+import { tr } from '@/i18n'
+import RichText from '@/components/RichText.vue'
 
 const qc = useQueryClient()
 const { data: providers, isPending } = useQuery({ queryKey: ['map-providers'], queryFn: getMapProviders })
@@ -32,7 +34,7 @@ const testMut = useMutation({
     })
   },
   onSuccess: (r) => { testResult.value = r },
-  onError: () => { testResult.value = { ok: false, message: 'Test request failed.' } },
+  onError: () => { testResult.value = { ok: false, message: tr('settings.maps.testRequestFailed') } },
 })
 function runTest() { testResult.value = null; testMut.mutate() }
 
@@ -49,13 +51,13 @@ const saveMut = useMutation({
     }
     return editingId.value ? updateMapProvider(editingId.value, body) : createMapProvider(body)
   },
-  onSuccess: () => { invalidate(); push.success({ title: editingId.value ? 'Provider updated' : 'Provider added' }); formOpen.value = false; editingId.value = null },
-  onError: () => push.error('Save failed — raster needs a tile URL, vector needs a style URL'),
+  onSuccess: () => { invalidate(); push.success({ title: editingId.value ? tr('settings.maps.providerUpdated') : tr('settings.maps.providerAdded') }); formOpen.value = false; editingId.value = null },
+  onError: () => push.error(tr('settings.maps.saveFailedRasterNeedsTile')),
 })
 const deleteMut = useMutation({
   mutationFn: (id: string) => deleteMapProvider(id),
-  onSuccess: () => { invalidate(); push.success({ title: 'Provider deleted' }) },
-  onError: () => push.error('Delete failed'),
+  onSuccess: () => { invalidate(); push.success({ title: tr('settings.maps.providerDeleted') }) },
+  onError: () => push.error(tr('settings.maps.deleteFailed')),
 })
 
 const canSave = () => !!draft.value.name.trim() &&
@@ -65,16 +67,14 @@ const canSave = () => !!draft.value.name.trim() &&
 <template>
   <div class="w-full space-y-4">
     <p class="text-[11px] text-muted-fg">
-      Add your own basemaps. <strong>Raster</strong> needs an XYZ tile URL like
-      <code>https://tile.example.org/{z}/{x}/{y}.png</code> (loaded through the caching proxy).
-      <strong>Vector</strong> needs a MapLibre style JSON URL. They appear in the map's basemap picker.
+      <RichText :text="$t('settings.maps.hint', { url: 'https://tile.example.org/{z}/{x}/{y}.png' })" />
     </p>
 
     <div v-if="isPending" class="animate-pulse flex flex-col gap-2">
       <div v-for="i in 2" :key="i" class="h-10 bg-muted/20 rounded"></div>
     </div>
     <div v-else-if="!providers || providers.length === 0" class="text-sm text-muted-fg p-4 border border-dashed border-border rounded text-center">
-      No custom providers yet. The built-in basemaps (OSM, Carto, ESRI, …) are always available.
+      {{ $t('settings.maps.noCustomProvidersYetBuilt') }}
     </div>
     <div v-else class="space-y-2">
       <div v-for="p in providers" :key="p.id!" class="flex items-center justify-between gap-2 p-3 bg-muted/10 border border-border rounded text-sm">
@@ -89,25 +89,25 @@ const canSave = () => !!draft.value.name.trim() &&
           </div>
         </div>
         <div class="flex items-center gap-0.5 shrink-0">
-          <button class="btn-icon" title="Edit" @click="openEdit(p)"><Pencil :size="14" /></button>
-          <button class="btn-icon btn-icon-danger" title="Delete" @click="deleteMut.mutate(p.id!)"><Trash2 :size="14" /></button>
+          <button class="btn-icon" :title="$t('common.edit')" @click="openEdit(p)"><Pencil :size="14" /></button>
+          <button class="btn-icon btn-icon-danger" :title="$t('common.delete')" @click="deleteMut.mutate(p.id!)"><Trash2 :size="14" /></button>
         </div>
       </div>
     </div>
 
     <button v-if="!formOpen" class="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium rounded border border-border hover:border-primary hover:text-primary" @click="openAdd">
-      <Plus :size="14" /> Add map provider
+      <Plus :size="14" /> {{ $t('settings.maps.addProvider') }}
     </button>
 
     <form v-else @submit.prevent="saveMut.mutate()" class="p-4 border border-border bg-background rounded space-y-2">
-      <h3 class="font-medium text-sm">{{ editingId ? 'Edit' : 'Add' }} map provider</h3>
+      <h3 class="font-medium text-sm">{{ editingId ? $t('settings.maps.editProvider') : $t('settings.maps.addProvider') }}</h3>
       <div class="grid grid-cols-2 gap-3">
-        <input v-model="draft.name" required placeholder="Name (e.g. OpenTopoMap)"
+        <input v-model="draft.name" required :placeholder="$t('settings.maps.nameExampleOpentopomap')"
           class="px-3 py-1.5 text-sm rounded border border-border bg-transparent focus:outline-none focus:border-primary" />
         <select v-model="draft.type"
           class="px-3 py-1.5 text-sm rounded border border-border bg-transparent focus:outline-none focus:border-primary">
-          <option value="raster">raster (XYZ tiles)</option>
-          <option value="vector">vector (style JSON)</option>
+          <option value="raster">{{ $t('settings.maps.rasterXyzTiles') }}</option>
+          <option value="vector">{{ $t('settings.maps.vectorStyleJson') }}</option>
         </select>
       </div>
       <input v-if="draft.type === 'raster'" v-model="draft.urlTemplate" placeholder="https://…/{z}/{x}/{y}.png"
@@ -116,31 +116,31 @@ const canSave = () => !!draft.value.name.trim() &&
       <input v-else v-model="draft.styleUrl" placeholder="https://…/style.json"
         @input="testResult = null"
         class="w-full px-3 py-1.5 text-sm rounded border border-border bg-transparent focus:outline-none focus:border-primary font-mono text-[12px]" />
-      <input v-model="draft.attribution" placeholder="Attribution (HTML allowed, optional)"
+      <input v-model="draft.attribution" :placeholder="$t('settings.maps.attributionHtmlAllowedOptional')"
         class="w-full px-3 py-1.5 text-sm rounded border border-border bg-transparent focus:outline-none focus:border-primary" />
       <div class="flex items-center gap-3">
         <label class="flex items-center gap-1.5 text-xs text-muted-fg">
-          max zoom
+          {{ $t('settings.maps.maxZoom') }}
           <input v-model.number="draft.maxZoom" type="number" min="1" max="22"
             class="w-16 px-2 py-1 text-sm rounded border border-border bg-transparent focus:outline-none focus:border-primary" />
         </label>
         <label class="flex items-center gap-1.5 text-xs text-muted-fg">
-          <input v-model="draft.dark" type="checkbox" class="accent-primary" /> dark basemap
+          <input v-model="draft.dark" type="checkbox" class="accent-primary" /> {{ $t('settings.maps.darkBasemap') }}
         </label>
       </div>
       <div class="flex items-center gap-1.5">
         <button type="submit" :disabled="saveMut.isPending.value || !canSave()"
           class="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium rounded bg-primary text-primary-fg hover:bg-primary/90 disabled:opacity-50">
-          <Check :size="13" /> {{ editingId ? 'Save' : 'Add' }}
+          <Check :size="13" /> {{ editingId ? $t('common.save') : $t('common.add') }}
         </button>
         <button type="button" :disabled="testMut.isPending.value || !canSave()"
           class="inline-flex items-center gap-1 px-3 py-1.5 text-sm rounded border border-border text-muted-fg hover:text-primary hover:border-primary disabled:opacity-50"
           @click="runTest">
           <Loader2 v-if="testMut.isPending.value" :size="13" class="animate-spin" />
-          <Wifi v-else :size="13" /> Test
+          <Wifi v-else :size="13" /> {{ $t('settings.maps.test') }}
         </button>
         <button type="button" class="inline-flex items-center gap-1 px-3 py-1.5 text-sm rounded border border-border text-muted-fg hover:text-foreground" @click="cancel">
-          <X :size="13" /> Cancel
+          <X :size="13" /> {{ $t('common.cancel') }}
         </button>
       </div>
       <p v-if="testResult" class="flex items-start gap-1.5 text-[12px]"

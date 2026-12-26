@@ -1,5 +1,6 @@
 import { computed, type Ref } from 'vue'
 import type { TrackPoint, User } from '@/api/client'
+import { tr } from '@/i18n'
 
 export type HrZone = {
   index: 1 | 2 | 3 | 4 | 5
@@ -10,7 +11,7 @@ export type HrZone = {
   pct: [number, number] // % of max (or HRR) lower / upper bound
 }
 
-const ZONE_NAMES = ['Recovery', 'Aerobic', 'Tempo', 'Threshold', 'VO2max'] as const
+const ZONE_NAMES = [tr('zones.recovery'), tr('zones.aerobic'), tr('zones.tempo'), tr('zones.threshold'), 'VO2max'] as const
 const ZONE_COLORS = ['#9ca3af', '#3b82f6', '#10b981', '#f59e0b', '#ef4444'] as const
 const ZONE_PCTS: [number, number][] = [
   [0.50, 0.60],

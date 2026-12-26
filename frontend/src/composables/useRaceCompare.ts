@@ -4,6 +4,8 @@ import { useRouter } from 'vue-router'
 import { getSimilarRides, getTrack, type ActivitySummary, type TrackPoint } from '@/api/client'
 import { activeIndex } from '@/composables/useTrackData'
 import { distanceM } from '@/lib/geo'
+import { tr } from '@/i18n'
+import { fmtNum } from '@/lib/format'
 
 /**
  * In-place multi-rider race ("ghost chase"), extracted from ActivityViewer so
@@ -113,7 +115,7 @@ export function useRaceCompare(deps: RaceCompareDeps) {
     const pa = primaryAug.value
     if (pa.length) {
       const p = pa[Math.min(i, pa.length - 1)]
-      rows.push({ id: activityId.value ?? 'you', name: activity.value?.name ?? 'This ride', color: PRIMARY_COLOR, you: true, distM: p.distM, hr: p.hr, lat: p.lat, lon: p.lon })
+      rows.push({ id: activityId.value ?? 'you', name: activity.value?.name ?? tr('compare.thisRide'), color: PRIMARY_COLOR, you: true, distM: p.distM, hr: p.hr, lat: p.lat, lon: p.lon })
     }
     for (const id of selectedCompareIds.value) {
       const g = compareData.value.get(id)
@@ -165,9 +167,9 @@ export function useRaceCompare(deps: RaceCompareDeps) {
   }
   function gapVsYouText(id: string): string {
     const g = gapToYou(id)
-    if (Math.abs(g) < 0.5) return 'even'
+    if (Math.abs(g) < 0.5) return tr('viewer.even')
     const a = Math.abs(g), s = g > 0 ? '+' : '−'
-    return a >= 1000 ? `${s}${(a / 1000).toFixed(1)} km` : `${s}${Math.round(a)} m`
+    return a >= 1000 ? `${s}${fmtNum(a / 1000, 1)} km` : `${s}${Math.round(a)} m`
   }
   // Gap distance → bar colour, traffic-light style: green (together) → amber
   // (pulling apart) → red (blown apart). Three clearly distinct hues — the old

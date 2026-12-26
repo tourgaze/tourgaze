@@ -136,11 +136,11 @@ const inputBase = computed(() => props.compact
     <div v-if="predicted?.name && predicted.name !== location" class="mt-1 flex items-center gap-1">
       <button type="button"
         class="text-[10px] px-1.5 py-0.5 rounded border border-primary/40 text-primary hover:bg-primary/10"
-        :title="`Apply predicted location ${predicted.name}${predicted.country ? ' (' + predicted.country + ')' : ''}`"
+        :title="$t('location.applyPredicted', { place: predicted.name + (predicted.country ? ' (' + predicted.country + ')' : '') })"
         @click="applyPredicted">
         {{ predicted.name }}<span v-if="predicted.country" class="opacity-60"> · {{ predicted.country }}</span>
       </button>
-      <span class="text-[10px] text-muted-fg">predicted</span>
+      <span class="text-[10px] text-muted-fg">{{ $t('location.predicted') }}</span>
     </div>
   </div>
 </template>
