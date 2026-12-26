@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { fmtDuration, fmtNum, shortMonthNames } from '@/lib/format'
+import { fmtDuration, fmtNum } from '@/lib/format'
 import { computed, nextTick, ref, watch } from 'vue'
 import { watchDebounced } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
@@ -149,6 +149,7 @@ function onKeydown(e: KeyboardEvent) {
 import { onMounted, onUnmounted } from 'vue'
 import { gearTypeName, sportName } from '@/lib/builtinNames'
 import { formatLocale, tr } from '@/i18n'
+import { formatDate, monthNames as namesOfMonths } from '@/i18n/dates'
 import RichText from '@/components/RichText.vue'
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onUnmounted(() => window.removeEventListener('keydown', onKeydown))
@@ -426,7 +427,7 @@ async function removePresetConfirmed() {
 
 // ── Grouped tree ────────────────────────────────────────────────────────────
 type GroupNode = { key: string; label: string; activities: ActivitySummary[]; children?: GroupNode[]; count: number; km?: number }
-const monthNames = shortMonthNames()
+const monthNames = namesOfMonths('short')
 
 const groupedRaw = computed<GroupNode[]>(() => {
   const list = filtered.value
@@ -713,7 +714,7 @@ function sportIcon(t: ActivityType | null | undefined) {
 }
 function fmtDate(iso: string | null | undefined) {
   if (!iso) return ''
-  return new Date(iso).toLocaleDateString(formatLocale, { day: '2-digit', month: 'short' })
+  return formatDate(iso, { day: '2-digit', month: 'short' })
 }
 function fmtDist(km: number | null | undefined) {
   if (km == null) return ''

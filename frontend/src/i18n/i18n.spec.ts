@@ -3,7 +3,8 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { createI18n } from 'vue-i18n'
 import en from './locales/en.json'
-import { matchLanguage, pluralIndex, uiLanguages, withoutEmpty } from '.'
+import { languageName, matchLanguage, pluralIndex, uiLanguages, withoutEmpty } from '.'
+import { BROWSER_GAPS } from './browserGaps'
 
 type Messages = { [key: string]: string | Messages }
 const flat = (m: Messages, prefix = ''): [string, string][] => Object.entries(m).flatMap(([k, v]): [string, string][] =>
@@ -79,6 +80,31 @@ describe.each(files)('%s', (file) => {
       if (!shown.trim() || shown === key || /\{\w+\}/.test(shown)) errors.push(`${key}: ${shown}`)
     }
     expect(errors).toEqual([])
+  })
+})
+
+// Browsers may lack these names; Node has them all, so check ours against it.
+describe.each(Object.entries(BROWSER_GAPS))('names for %s', (code, own) => {
+  const names = (options: Intl.DateTimeFormatOptions, count: number) => {
+    const format = new Intl.DateTimeFormat(code, options)
+    return Array.from({ length: count }, (_, i) => format.format(count === 12 ? new Date(2026, i, 1) : new Date(2026, 1, 1 + i)))
+  }
+  it('are those of the Unicode CLDR', () => {
+    expect(own!.months).toEqual(names({ month: 'long' }, 12))
+    expect(own!.monthsShort).toEqual(names({ month: 'short' }, 12))
+    expect(own!.weekdays).toEqual(names({ weekday: 'long' }, 7))
+    expect(own!.weekdaysShort).toEqual(names({ weekday: 'short' }, 7))
+    expect(languageName(code).toLowerCase()).toBe(new Intl.DisplayNames([code], { type: 'language' }).of(code))
+    expect(new Intl.NumberFormat(own!.like).format(1234.5)).toBe(new Intl.NumberFormat(code).format(1234.5))
+    expect(new Intl.DateTimeFormat(own!.like).format(0)).toBe(new Intl.DateTimeFormat(code).format(0))
+  })
+  it('say how long ago', () => {
+    const cldr = new Intl.RelativeTimeFormat(code, { numeric: 'auto' })
+    for (const unit of ['day', 'week', 'month', 'year'] as const) {
+      for (const n of [0, 1]) expect(own!.ago(n, unit)).toBe(cldr.format(-n, unit))
+      expect(own!.ago(2, unit)).toMatch(/ 2 /)
+    }
+    expect(own!.ago(5, 'year')).toBe(cldr.format(-5, 'year'))
   })
 })
 

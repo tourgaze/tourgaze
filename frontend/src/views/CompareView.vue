@@ -5,7 +5,8 @@ import { useQuery } from '@tanstack/vue-query'
 import { getActivities } from '@/api/client'
 import { fmtClock, fmtNum } from '@/lib/format'
 import { ArrowLeft, Swords } from '@lucide/vue'
-import { formatLocale, tr } from '@/i18n'
+import { tr } from '@/i18n'
+import { formatDate } from '@/i18n/dates'
 
 /**
  * Ride comparison detail — a side-by-side STATS sheet: the baseline ride (A,
@@ -71,7 +72,7 @@ function deltaClass(m: Metric): string {
 }
 
 function rideDate(iso?: string | null): string {
-  return iso ? new Date(iso).toLocaleDateString(formatLocale, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' }) : '—'
+  return iso ? formatDate(iso, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' }) : '—'
 }
 </script>
 

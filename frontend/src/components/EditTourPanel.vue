@@ -20,7 +20,8 @@ import StartLocationMap from '@/components/StartLocationMap.vue'
 import LocationAutocomplete from '@/components/LocationAutocomplete.vue'
 import RideAttributesPanel from '@/components/RideAttributesPanel.vue'
 import { gearTypeName, sportName } from '@/lib/builtinNames'
-import { formatLocale, tr } from '@/i18n'
+import { tr } from '@/i18n'
+import { formatDate } from '@/i18n/dates'
 
 const props = defineProps<{ activityId: string }>()
 const emit = defineEmits<{ done: []; cancel: []; deleted: [] }>()
@@ -213,7 +214,7 @@ async function copyToClipboard(text: string | null | undefined) {
       <Bike :size="16" class="text-primary" />
       <h2 class="text-sm font-semibold">{{ $t('editTour.editTour') }}</h2>
       <span v-if="activity?.startTime" class="ml-auto text-[10px] text-muted-fg">
-        {{ new Date(activity.startTime).toLocaleDateString(formatLocale, { day: '2-digit', month: 'short', year: 'numeric' }) }}
+        {{ formatDate(activity.startTime, { day: '2-digit', month: 'short', year: 'numeric' }) }}
       </span>
     </div>
 

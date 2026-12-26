@@ -6,7 +6,8 @@ All notable changes to TourGaze are documented here. Format loosely follows
 ## [Unreleased]
 
 ### Added
-- **German interface** — TourGaze now follows the language of your browser, English or German; pick another one in Settings → Language ([#4](https://github.com/tourgaze/tourgaze/issues/4)). Numbers, dates, weather, the built-in sports and event types and the map buttons follow it too. Not translated yet: messages from the server and the names of the built-in base maps. The language of place names stays a setting of its own.
+- **German and Kurdish interface** — TourGaze now follows the language of your browser: English, German or Kurdish (Kurmancî); pick another one in Settings → Language ([#4](https://github.com/tourgaze/tourgaze/issues/4)). Numbers, dates, weather, the built-in sports and event types and the map buttons follow it too. Not translated yet: messages from the server and the names of the built-in base maps. The language of place names stays a setting of its own.
+- **Kurdish and German are first drafts** — no native speaker has checked the Kurdish texts yet. Corrections are welcome on [Weblate](https://hosted.weblate.org/projects/tourgaze/app/), without any programming.
 - **Your language** — every language is one text file, without any programming; see [Translations](CONTRIBUTING.md#translations).
 
 ### Fixed

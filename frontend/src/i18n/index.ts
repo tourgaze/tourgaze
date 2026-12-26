@@ -1,4 +1,5 @@
 import { createI18n } from 'vue-i18n'
+import { BROWSER_GAPS } from './browserGaps'
 import en from './locales/en.json'
 
 // Interface texts. English is the source; every other file in locales/ is a
@@ -24,6 +25,8 @@ export const uiLanguages: string[] = ['en', ...[...loaders.keys()].sort()]
 
 /** "Deutsch", "Português (Brasil)": the language's name in that language. */
 export function languageName(code: string): string {
+  const own = BROWSER_GAPS[code]
+  if (own) return own.name
   try {
     const name = new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code
     return name.charAt(0).toLocaleUpperCase(code) + name.slice(1)
@@ -77,10 +80,11 @@ export const uiLanguage: string = matched ?? 'en'
  * Locale for dates and numbers. The browser's own variant of the language if there
  * is one (en-GB, de-AT). Undefined, the browser's default, if TourGaze doesn't have
  * the browser's language: English texts, but dates as the user knows them.
+ * For dates use formatDate() in dates.ts, it also has the names browsers lack.
  */
 export const formatLocale: string | undefined = matched === null
   ? undefined
-  : browserLanguages.find(l => l.split('-')[0] === matched.split('-')[0]) ?? matched
+  : BROWSER_GAPS[matched]?.like ?? browserLanguages.find(l => l.split('-')[0] === matched.split('-')[0]) ?? matched
 
 export function setUiLanguage(code: string | null) {
   if (code) localStorage.setItem(STORAGE_KEY, code)
