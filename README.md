@@ -209,6 +209,18 @@ restore:
    one file, `tourgaze.mv.db`.
 4. Start TourGaze.
 
+With Docker, do steps 2 and 3 in the volume while the container is stopped. The
+image has no `unzip`, so borrow `busybox`, and keep the `--user`: a database file
+owned by `root` opens read-only, and TourGaze then can't save anything.
+(Started with the compose file? Then the volume is `infra_tourgaze-data`.)
+
+```bash
+docker run --rm --user 100:101 -v tourgaze-data:/data busybox sh -c '
+  mkdir -p /data/db-old && cd /data/db &&
+  mv tourgaze.mv.db tourgaze.generation /data/db-old/ &&
+  unzip /data/repository/db-backup/tourgaze-db-startup-<date>.zip'
+```
+
 A `tourgaze-db-incident-…zip` is the database file exactly as a refused start found
 it. Don't restore it, but keep it: it may still hold newer data. If you put an older
 database in place on purpose, delete `tourgaze.generation` and start again.

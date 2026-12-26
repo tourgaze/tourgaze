@@ -5,6 +5,8 @@ All notable changes to TourGaze are documented here. Format loosely follows
 
 ## [Unreleased]
 
+## [1.6.0] — 2026-12-26
+
 ### Fixed
 - **Silent database rollback (H2 [#4247](https://github.com/h2database/h2database/issues/4247))** — the H2 version used so far could cut off the database file while compacting it on close, and the next start then silently opened an older state, in the worst case months old. Seen twice in the sister project matrosdms, which uses the same database. TourGaze now ships H2 2.5.252, which contains the fix, and closes the database only after everything else has shut down.
 
