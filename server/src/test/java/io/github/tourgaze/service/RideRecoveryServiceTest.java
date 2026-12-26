@@ -121,6 +121,8 @@ class RideRecoveryServiceTest {
 		gearRepo.deleteAll();
 		userRepo.deleteAll();
 		assertThat(activityRepo.count()).isZero();
+		// The start on the empty DB exports, too; it must not empty the library file.
+		rideExport.exportAllNow();
 
 		// ── Recover from the store alone. ──
 		RideRecoveryService.RecoveryReport report = rideRecovery.recoverAll();
