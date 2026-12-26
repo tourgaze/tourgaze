@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { fmtDuration, fmtDateTime } from '@/lib/format'
+import { fmtDuration, fmtDateTime, fmtNum } from '@/lib/format'
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { Splitpanes, Pane } from 'splitpanes'
@@ -9,6 +9,9 @@ import { getInbox, refreshInbox, refreshInboxItem, scanWatchFolders, getSkippedI
 import { InboxStreamEvent } from '@/enums/generated'
 import AddTourPanel from '@/components/AddTourPanel.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import { sportName } from '@/lib/builtinNames'
+import { tr } from '@/i18n'
+import RichText from '@/components/RichText.vue'
 
 const qc = useQueryClient()
 
@@ -83,17 +86,17 @@ const fileInputRef = ref<HTMLInputElement | null>(null)
 async function importFiles(files: File[]) {
   const supported = files.filter(f => formatRegex.test(f.name))
   if (!supported.length) {
-    push.warning({ title: 'Unsupported file', message: `Only ${formatLabel} are accepted.` })
+    push.warning({ title: tr('inbox.unsupportedFile'), message: tr('inbox.onlyFormats', { formats: formatLabel }) })
     return
   }
   uploading.value = true
   let ok = 0
   for (const f of supported) {
     try { await uploadFit(f); ok++ }
-    catch { push.error({ title: 'Upload failed', message: f.name }) }
+    catch { push.error({ title: tr('inbox.uploadFailed'), message: f.name }) }
   }
   if (ok) {
-    push.success({ title: `${ok} file${ok > 1 ? 's' : ''} staged` })
+    push.success({ title: tr('inbox.staged', {}, ok) })
     qc.invalidateQueries({ queryKey: ['inbox'] })
   }
   uploading.value = false
@@ -111,7 +114,7 @@ function onFileSelect(e: Event) {
   input.value = ''
 }
 
-function fmtKm(km: number | null | undefined) { return km != null ? km.toFixed(1) + ' km' : '—' }
+function fmtKm(km: number | null | undefined) { return km != null ? fmtNum(km, 1) + ' km' : '—' }
 
 // ── Filter + refresh ────────────────────────────────────────────────────────
 const filterText = ref('')
@@ -137,11 +140,11 @@ async function refresh() {
     await refreshInbox()
     await qc.invalidateQueries({ queryKey: ['inbox'] })
     if (copied > 0) {
-      push.success({ title: `Found ${copied} new file${copied !== 1 ? 's' : ''}`, message: 'Pulled from your inbox folders. Cards update as they process.' })
+      push.success({ title: tr('inbox.found', {}, copied), message: tr('inbox.pulledFromInboxFoldersCards') })
     } else {
-      push.success({ title: 'Up to date', message: 'No new files in your inbox folders; proposals re-processing.' })
+      push.success({ title: tr('inbox.upToDate'), message: tr('inbox.noNewFilesInInbox') })
     }
-  } catch { push.error('Refresh failed') }
+  } catch { push.error(tr('inbox.refreshFailed')) }
   finally { refreshing.value = false }
 }
 
@@ -161,8 +164,8 @@ async function wipeConfirmed() {
     selected.value = null
     await qc.invalidateQueries({ queryKey: ['inbox'] })
     await qc.invalidateQueries({ queryKey: ['inbox-skipped'] })
-    push.success({ title: `Wiped ${cleared} file${cleared !== 1 ? 's' : ''}`, message: 'Inbox cleared. Files are recoverable from the "already imported" area.' })
-  } catch { push.error('Wipe failed') }
+    push.success({ title: tr('inbox.wiped', {}, cleared), message: tr('inbox.inboxClearedFilesRecoverable') })
+  } catch { push.error(tr('inbox.wipeFailed')) }
   finally { wiping.value = false }
 }
 
@@ -175,7 +178,7 @@ const importTotal = ref(0)
 const importAllConfirmOpen = ref(false)
 const importAllList = computed(() => visibleItems.value.filter(i => !i.existingActivityId && i.filename))
 function importAllVisible() {
-  if (!importAllList.value.length) { push.info({ title: 'Nothing to import' }); return }
+  if (!importAllList.value.length) { push.info({ title: tr('inbox.nothingToImport') }); return }
   importAllConfirmOpen.value = true
 }
 async function importAllConfirmed() {
@@ -204,7 +207,7 @@ async function importAllConfirmed() {
   selected.value = null
   await qc.invalidateQueries({ queryKey: ['inbox'] })
   await qc.invalidateQueries({ queryKey: ['activities'] })
-  push.success({ title: `Imported ${ok} ride${ok !== 1 ? 's' : ''}`, message: failed ? `${failed} failed` : 'All done' })
+  push.success({ title: tr('inbox.imported', {}, ok), message: failed ? tr('inbox.failed', { n: failed }) : tr('inbox.allDone') })
 }
 
 // Per-item AI refresh — recompute one ride's proposals.
@@ -214,7 +217,7 @@ async function refreshItem(filename: string) {
   try {
     await refreshInboxItem(filename)
     await qc.invalidateQueries({ queryKey: ['inbox'] })
-  } catch { push.error('Refresh failed') }
+  } catch { push.error(tr('inbox.refreshFailed')) }
   finally { refreshingItem.value = null }
 }
 
@@ -224,8 +227,8 @@ async function removeFromInbox(filename: string) {
   try {
     await discardInbox(filename)
     qc.invalidateQueries({ queryKey: ['inbox'] })
-    push.info({ title: 'Removed from inbox' })
-  } catch { push.error('Could not remove from inbox') }
+    push.info({ title: tr('common.removedFromInbox') })
+  } catch { push.error(tr('common.couldNotRemoveFromInbox')) }
 }
 </script>
 
@@ -238,24 +241,24 @@ async function removeFromInbox(filename: string) {
       @drop="onDrop">
       <div class="flex items-center gap-2 px-3 py-2 border-b border-border">
         <Inbox :size="16" class="text-primary" />
-        <h2 class="text-sm font-semibold">Inbox</h2>
-        <span class="text-[10px] text-muted-fg ml-auto">{{ visibleItems.length }}{{ filterText.trim() ? ' / ' + (items?.length ?? 0) : '' }} pending</span>
+        <h2 class="text-sm font-semibold">{{ $t('inbox.inbox') }}</h2>
+        <span class="text-[10px] text-muted-fg ml-auto">{{ $t('inbox.pending', { n: visibleItems.length + (filterText.trim() ? ' / ' + (items?.length ?? 0) : '') }) }}</span>
         <button class="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded border border-border hover:border-primary hover:text-primary transition-colors shrink-0 disabled:opacity-50"
-          :title="filterText.trim() ? 'Import all filtered rides with their proposals' : 'Import all pending rides with their proposals'"
+          :title="filterText.trim() ? $t('inbox.importAllFilteredRidesWith') : $t('inbox.importAllPendingRidesWith')"
           :disabled="importingAll || refreshing || visibleItems.length === 0" @click="importAllVisible">
           <Upload :size="13" :class="importingAll ? 'animate-pulse' : ''" />
-          {{ importingAll ? `${importDone}/${importTotal}` : 'Import all' }}
+          {{ importingAll ? `${importDone}/${importTotal}` : $t('inbox.importAll') }}
         </button>
         <button
           class="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded border border-border hover:border-amber-500 hover:text-amber-500 transition-colors shrink-0 disabled:opacity-50"
-          title="Clear the whole inbox — every file moves to the recoverable 'already imported' area (nothing is destroyed)"
+          :title="$t('inbox.clearWholeInboxEveryFile')"
           :disabled="wiping || importingAll || refreshing || (items?.length ?? 0) === 0" @click="wipe">
-          <Eraser :size="13" :class="wiping ? 'animate-pulse' : ''" /> {{ wiping ? '…' : 'Wipe' }}
+          <Eraser :size="13" :class="wiping ? 'animate-pulse' : ''" /> {{ wiping ? '…' : $t('inbox.wipe') }}
         </button>
         <button class="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded border border-border hover:border-primary hover:text-primary transition-colors shrink-0 disabled:opacity-50"
-          title="Re-run smart proposals (gear, sport, duplicates) from your current ride history"
+          :title="$t('inbox.reRunSmartProposalsGear')"
           :disabled="refreshing || importingAll" @click="refresh">
-          <Sparkles :size="13" :class="refreshing ? 'animate-pulse' : ''" /> {{ refreshing ? '…' : 'Refresh' }}
+          <Sparkles :size="13" :class="refreshing ? 'animate-pulse' : ''" /> {{ refreshing ? '…' : $t('common.refresh') }}
         </button>
       </div>
 
@@ -263,9 +266,9 @@ async function removeFromInbox(filename: string) {
       <div class="px-2 pt-2">
         <div class="relative">
           <Search :size="13" class="absolute left-2 top-1/2 -translate-y-1/2 text-muted-fg" />
-          <input v-model="filterText" type="text" placeholder="Filter by name / file / place…"
+          <input v-model="filterText" type="text" :placeholder="$t('inbox.filterByNameFilePlace')"
             class="w-full pl-7 pr-7 py-1.5 text-[12px] rounded-md border border-border bg-background focus:outline-none focus:border-primary" />
-          <button v-if="filterText" class="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-fg hover:text-foreground" title="Clear" @click="filterText = ''">
+          <button v-if="filterText" class="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-fg hover:text-foreground" :title="$t('common.clear')" @click="filterText = ''">
             <XIcon :size="13" />
           </button>
         </div>
@@ -280,7 +283,7 @@ async function removeFromInbox(filename: string) {
           <path d="M21 12a9 9 0 1 1-6.219-8.56" />
         </svg>
         <span class="text-[11px] text-muted-fg font-medium">
-          {{ uploading ? 'Uploading…' : (isDragging ? 'Drop to stage' : `Drop ${formatLabel} or click to import`) }}
+          {{ uploading ? $t('common.uploading') : (isDragging ? $t('inbox.dropToStage') : $t('inbox.dropOrClick', { formats: formatLabel })) }}
         </span>
         <input ref="fileInputRef" type="file" :accept="acceptAttr" multiple class="hidden" @change="onFileSelect" />
       </div>
@@ -291,8 +294,7 @@ async function removeFromInbox(filename: string) {
         class="mx-2 mb-1 inline-flex items-center gap-1.5 px-2 py-1 text-[11px] font-medium rounded border border-border text-muted-fg hover:text-foreground hover:bg-muted/30 transition-colors"
         @click="showSkipped = !showSkipped">
         <component :is="showSkipped ? ChevronDown : ChevronRight" :size="12" />
-        Already imported · {{ skipped.length }}
-        <span class="ml-auto text-[10px] opacity-70">{{ showSkipped ? 'hide' : 'on your devices' }}</span>
+        {{ $t('inbox.alreadyImportedTitle') }} · {{ skipped.length }} <span class="ml-auto text-[10px] opacity-70">{{ showSkipped ? $t('inbox.hide') : $t('inbox.onYourDevices') }}</span>
       </button>
       <div v-if="showSkipped && skipped && skipped.length"
         class="mx-2 mb-2 rounded border border-border bg-muted/10 divide-y divide-border max-h-48 overflow-y-auto">
@@ -300,20 +302,19 @@ async function removeFromInbox(filename: string) {
           <Bike :size="11" class="text-muted-fg shrink-0" />
           <span class="truncate flex-1" :title="e.filename">{{ e.filename }}</span>
           <span v-if="e.sourceLabel" class="text-[9px] px-1 rounded-full bg-sky-500/15 text-sky-600 border border-sky-500/40 shrink-0">{{ e.sourceLabel }}</span>
-          <RouterLink :to="`/tour/${e.activityId}`" class="text-[10px] text-primary hover:underline shrink-0">view</RouterLink>
+          <RouterLink :to="`/tour/${e.activityId}`" class="text-[10px] text-primary hover:underline shrink-0">{{ $t('inbox.view') }}</RouterLink>
         </div>
       </div>
 
-      <div v-if="isPending" class="p-3 text-xs text-muted-fg animate-pulse">Loading…</div>
+      <div v-if="isPending" class="p-3 text-xs text-muted-fg animate-pulse">{{ $t('common.loading') }}</div>
 
       <div v-else-if="!items || items.length === 0" class="p-6 text-center text-xs text-muted-fg opacity-70">
         <Inbox :size="32" class="mx-auto mb-2 opacity-30" />
-        Nothing pending.<br />
-        Drop a .fit file in <code class="text-[10px]">~/.tourgaze/inbox/</code> or plug in your Garmin.
+        {{ $t('inbox.nothingPending') }}<br /> <RichText :text="$t('inbox.dropHint', { folder: '~/.tourgaze/inbox/' })" />
       </div>
 
       <div v-else-if="visibleItems.length === 0" class="p-6 text-center text-xs text-muted-fg opacity-70">
-        No items match “{{ filterText }}”.
+        {{ $t('inbox.noMatch', { text: filterText }) }}
       </div>
 
       <div v-else class="flex-1 overflow-y-auto p-2 space-y-1">
@@ -333,27 +334,27 @@ async function removeFromInbox(filename: string) {
             <span class="text-xs font-medium truncate flex-1">{{ it.suggestedName }}</span>
             <span v-if="it.existingActivityId"
               class="text-[9px] px-1 rounded-full bg-amber-500/15 text-amber-600 border border-amber-500/40 shrink-0"
-              title="This exact file is already in your library — nothing to import.">already imported</span>
+              :title="$t('inbox.exactFileAlreadyInLibrary')">{{ $t('inbox.alreadyImported') }}</span>
             <span v-else-if="it.duplicateOfName"
               class="text-[9px] px-1 rounded-full bg-muted/40 text-muted-fg border border-border shrink-0"
-              :title="`Looks like the same route as ${it.duplicateOfName} — importable, just a heads-up.`">similar route</span>
+              :title="$t('inbox.sameRouteTitle', { name: it.duplicateOfName })">{{ $t('inbox.similarRoute') }}</span>
             <!-- Which inbox source (watch-folder) this file came from — matters with
                  multiple sources. Absent for hand-dropped files. -->
             <span v-if="it.sourceLabel"
               class="text-[9px] px-1 rounded-full bg-sky-500/15 text-sky-600 border border-sky-500/40 shrink-0 inline-flex items-center gap-0.5"
-              :title="`Inbox source: ${it.sourceLabel}`">
+              :title="$t('inbox.source', { name: it.sourceLabel })">
               <FolderInput :size="9" />{{ it.sourceLabel }}
             </span>
             <!-- Inline actions (matros-style), revealed on hover. -->
             <span class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
               <button type="button" class="p-1 rounded text-muted-fg hover:text-primary hover:bg-primary/10"
-                title="AI refresh — recompute this ride's proposals (gear, sport, duplicate) from your history"
+                :title="$t('inbox.aiRefreshRecomputeRides')"
                 :disabled="refreshingItem === it.filename"
                 @click.stop="refreshItem(it.filename!)">
                 <Sparkles :size="13" :class="refreshingItem === it.filename ? 'animate-pulse' : ''" />
               </button>
               <button type="button" class="p-1 rounded text-muted-fg hover:text-red-600 hover:bg-red-500/10"
-                title="Remove from inbox — un-stages this file (kept for undo, won't re-stage). Does NOT delete the ride from your library."
+                :title="$t('inbox.removeFromInboxUnStages')"
                 @click.stop="removeFromInbox(it.filename!)">
                 <Trash2 :size="13" />
               </button>
@@ -366,7 +367,7 @@ async function removeFromInbox(filename: string) {
             <RouterLink
               :to="`/tour/${it.existingActivityId}`"
               class="p-0.5 rounded hover:bg-amber-500/15 shrink-0"
-              title="Show this ride in the track list"
+              :title="$t('common.showRideInTrackList')"
               @click.stop
             >
               <ArrowUpRight :size="11" />
@@ -376,7 +377,7 @@ async function removeFromInbox(filename: string) {
             <span>{{ it.format?.toUpperCase() }}</span>
             <span v-if="it.distanceKm" class="flex items-center gap-0.5"><Ruler :size="9" />{{ fmtKm(it.distanceKm) }}</span>
             <span v-if="it.durationS" class="flex items-center gap-0.5"><Timer :size="9" />{{ fmtDuration(it.durationS) }}</span>
-            <span v-if="it.activityType">{{ it.activityType }}</span>
+            <span v-if="it.activityType">{{ sportName({ key: it.activityType }) }}</span>
           </div>
           <div v-if="it.startTime" class="text-[10px] text-muted-fg mt-0.5 flex items-center gap-0.5">
             <Clock :size="9" />{{ fmtDateTime(it.startTime) }}
@@ -386,22 +387,22 @@ async function removeFromInbox(filename: string) {
           <div v-if="it.existingActivityId" class="mt-1.5 flex justify-end text-[10px]">
             <button type="button"
               class="shrink-0 px-2 py-0.5 rounded border border-amber-500/40 text-amber-600 hover:bg-amber-500/10 inline-flex items-center gap-1"
-              title="Remove from inbox — un-stages this file (kept for undo, won't re-stage). Does NOT delete the ride from your library."
+              :title="$t('inbox.removeFromInboxUnStages')"
               @click.stop="removeFromInbox(it.filename!)">
-              <Trash2 :size="11" /> Remove from inbox
+              <Trash2 :size="11" /> {{ $t('common.removeFromInbox') }}
             </button>
           </div>
           <!-- Same route (different file): importable, just a soft heads-up. -->
           <div v-else-if="it.duplicateOfName" class="mt-1.5 text-[10px] text-muted-fg">
-            Looks like the same route as “{{ it.duplicateOfName }}”.
+            {{ $t('inbox.sameRoute', { name: it.duplicateOfName }) }}
           </div>
           <!-- Skeleton: file listed instantly, not yet parsed by the warm job (pushed → fills in). -->
           <div v-if="it.parsing" class="text-[10px] text-muted-fg/70 mt-0.5 flex items-center gap-1">
-            <Loader2 :size="9" class="animate-spin" /> parsing…
+            <Loader2 :size="9" class="animate-spin" /> {{ $t('inbox.parsing') }}
           </div>
           <!-- Proposal still being computed in the background (pushed → flips to ready). -->
           <div v-else-if="it.proposalPending" class="text-[10px] text-muted-fg/70 mt-0.5 flex items-center gap-1">
-            <Loader2 :size="9" class="animate-spin" /> finding place &amp; tags…
+            <Loader2 :size="9" class="animate-spin" /> {{ $t('inbox.findingPlaceTags') }}
           </div>
           <!-- Proposal preview (matros-style): reverse-geocoded place + region/country. -->
           <div v-if="it.suggestedLocation" class="text-[10px] text-muted-fg mt-0.5 flex items-center gap-0.5">
@@ -432,15 +433,15 @@ async function removeFromInbox(filename: string) {
       />
       <div v-else class="h-full flex flex-col items-center justify-center text-muted-fg text-sm">
         <Inbox :size="40" class="opacity-20 mb-3" />
-        <p class="opacity-60">Select a pending file to review</p>
+        <p class="opacity-60">{{ $t('inbox.selectPendingFileToReview') }}</p>
       </div>
     </Pane>
   </Splitpanes>
 
-  <ConfirmDialog :open="wipeConfirmOpen" title="Clear inbox?"
-    :message="`Clear all ${items?.length ?? 0} file${(items?.length ?? 0) !== 1 ? 's' : ''} from the inbox?\n\nThey move to the recoverable “already imported” area — drag back or “Stage anyway” to restore.`"
-    confirm-label="Clear inbox" :busy="wiping" @confirm="wipeConfirmed" @cancel="wipeConfirmOpen = false" />
-  <ConfirmDialog :open="importAllConfirmOpen" title="Import all?" :danger="false"
-    :message="`Import all ${importAllList.length} pending ride${importAllList.length > 1 ? 's' : ''} with their proposed gear, sport, location and tags?`"
-    confirm-label="Import all" @confirm="importAllConfirmed" @cancel="importAllConfirmOpen = false" />
+  <ConfirmDialog :open="wipeConfirmOpen" :title="$t('inbox.clearInboxQuestion')"
+    :message="$t('inbox.clearQuestion', items?.length ?? 0)"
+    :confirm-label="$t('inbox.clearInbox')" :busy="wiping" @confirm="wipeConfirmed" @cancel="wipeConfirmOpen = false" />
+  <ConfirmDialog :open="importAllConfirmOpen" :title="$t('inbox.importAllTitle')" :danger="false"
+    :message="$t('inbox.importAllQuestion', importAllList.length)"
+    :confirm-label="$t('inbox.importAll')" @confirm="importAllConfirmed" @cancel="importAllConfirmOpen = false" />
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { fmtDuration } from '@/lib/format'
+import { fmtDuration, fmtNum } from '@/lib/format'
 import { ref, watch, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
@@ -17,9 +17,12 @@ import MarkerEditor from '@/components/MarkerEditor.vue'
 import EventEditor from '@/components/EventEditor.vue'
 import TagCombobox from '@/components/TagCombobox.vue'
 import LocationAutocomplete from '@/components/LocationAutocomplete.vue'
-import { weatherIcon, weatherColor } from '@/composables/weatherIcon'
+import { weatherColor, weatherIcon, weatherLabel } from '@/composables/weatherIcon'
 import { useCurrentUser } from '@/composables/useCurrentUser'
 import { INBOX_LAYOUT_SLOT, autoLayoutRef } from '@/composables/useLayoutState'
+import { gearTypeName, sportName } from '@/lib/builtinNames'
+import { tr } from '@/i18n'
+import RichText from '@/components/RichText.vue'
 
 const props = defineProps<{ item: InboxItem }>()
 const emit = defineEmits<{ done: []; cancel: [] }>()
@@ -86,9 +89,9 @@ async function saveMarker() {
   try {
     await createMarker({ lat: m.lat, lon: m.lon, label: m.label, description: m.description, category: m.category })
     await qc.invalidateQueries({ queryKey: ['markers'] })
-    push.success({ title: 'Marker added' })
+    push.success({ title: tr('addTour.markerAdded') })
   } catch {
-    push.error('Could not add marker')
+    push.error(tr('addTour.couldNotAddMarker'))
   } finally {
     markerDraft.value = null
   }
@@ -99,7 +102,7 @@ function saveEvent() {
   if (!eventDraft.value) return
   stagedEvents.value.push({ ...eventDraft.value })
   eventDraft.value = null
-  push.success({ title: 'Event added', message: 'Saved with the ride on import' })
+  push.success({ title: tr('addTour.eventAdded'), message: tr('addTour.savedWithRideOnImport') })
 }
 
 // ── Photos: drop here now, moved into the ride's media folder on import ──────
@@ -117,7 +120,7 @@ async function addMedia(files: FileList | File[] | null) {
   try {
     await uploadInboxMedia(props.item.filename, arr)
     await qc.invalidateQueries({ queryKey: ['inbox-media', props.item.filename] })
-  } catch { push.error('Photo upload failed') }
+  } catch { push.error(tr('common.photoUploadFailed')) }
   finally { mediaUploading.value = false }
 }
 async function removeMedia(name: string) {
@@ -125,7 +128,7 @@ async function removeMedia(name: string) {
   try {
     await deleteInboxMedia(props.item.filename, name)
     await qc.invalidateQueries({ queryKey: ['inbox-media', props.item.filename] })
-  } catch { push.error('Could not remove photo') }
+  } catch { push.error(tr('common.couldNotRemovePhoto')) }
 }
 function mediaUrl(name: string) { return inboxMediaUrl(props.item.filename!, name) }
 // Active rider from the global state (set by the header's rider switcher).
@@ -278,15 +281,15 @@ const importMut = useMutation({
       try {
         await setActivityEvents(res.activityId, stagedEvents.value)
       } catch {
-        push.warning({ title: 'Ride saved, but events failed', message: 'Add them on the ride map.' })
+        push.warning({ title: tr('addTour.rideSavedButEventsFailed'), message: tr('addTour.addThemOnRideMap') })
       }
     }
     qc.invalidateQueries({ queryKey: ['activities'] })
     qc.invalidateQueries({ queryKey: ['inbox'] })
-    push.success({ title: 'Saved', message: name.value || props.item.filename })
+    push.success({ title: tr('common.saved'), message: name.value || props.item.filename })
     emit('done')
   },
-  onError: () => push.error('Save failed'),
+  onError: () => push.error(tr('addTour.saveFailed')),
 })
 
 // The single user-initiated remove: the file leaves inbox/ for inbox-ignored/
@@ -296,10 +299,10 @@ const removeMut = useMutation({
   mutationFn: () => discardInbox(props.item.filename!),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: ['inbox'] })
-    push.info({ title: 'Removed from inbox' })
+    push.info({ title: tr('common.removedFromInbox') })
     emit('done')
   },
-  onError: () => push.error('Could not remove from inbox'),
+  onError: () => push.error(tr('common.couldNotRemoveFromInbox')),
 })
 </script>
 
@@ -307,9 +310,9 @@ const removeMut = useMutation({
   <div class="h-full flex flex-col bg-background overflow-hidden">
     <!-- Header bar -->
     <div class="flex items-center gap-2 px-4 py-2.5 border-b border-border">
-      <button class="btn-icon" title="Back to activities" @click="emit('cancel')"><ArrowLeft :size="14" /></button>
+      <button class="btn-icon" :title="$t('addTour.backToActivities')" @click="emit('cancel')"><ArrowLeft :size="14" /></button>
       <Bike :size="18" class="text-primary" />
-      <h2 class="text-sm font-semibold">Add tour from inbox</h2>
+      <h2 class="text-sm font-semibold">{{ $t('addTour.addTourFromInbox') }}</h2>
       <span class="ml-auto text-[10px] text-muted-fg font-mono truncate max-w-[260px]" :title="item.filename ?? ''">{{ item.filename }}</span>
     </div>
 
@@ -317,16 +320,16 @@ const removeMut = useMutation({
     <div class="flex-1 overflow-y-auto px-4 py-3 space-y-2.5 w-full">
       <!-- Detected metadata -->
       <div class="text-[11px] grid grid-cols-3 sm:grid-cols-5 gap-2 p-2 rounded bg-muted/20 border border-border">
-        <div><div class="text-muted-fg">Format</div><div>{{ item.format?.toUpperCase() }}</div></div>
-        <div><div class="text-muted-fg">Detected sport</div>
+        <div><div class="text-muted-fg">{{ $t('common.format') }}</div><div>{{ item.format?.toUpperCase() }}</div></div>
+        <div><div class="text-muted-fg">{{ $t('addTour.detectedSport') }}</div>
           <select v-model="activityType" class="mt-0.5 w-full bg-transparent border border-border rounded px-1 py-0.5 text-[11px] focus:outline-none focus:border-primary">
-            <option v-for="s in sports ?? []" :key="s.key" :value="s.key">{{ s.name }}</option>
+            <option v-for="s in sports ?? []" :key="s.key" :value="s.key">{{ sportName(s) }}</option>
             <option v-if="activityType && !(sports ?? []).some(s => s.key === activityType)" :value="activityType">{{ activityType }}</option>
           </select>
         </div>
-        <div><div class="text-muted-fg flex items-center gap-1"><Timer :size="10" />Duration</div><div>{{ fmtDuration(item.durationS) }}</div></div>
-        <div><div class="text-muted-fg flex items-center gap-1"><Ruler :size="10" />Distance</div><div>{{ item.distanceKm != null ? item.distanceKm.toFixed(1) + ' km' : '—' }}</div></div>
-        <div class="col-span-2 sm:col-span-1"><div class="text-muted-fg flex items-center gap-1"><MapPin :size="10" />Start</div>
+        <div><div class="text-muted-fg flex items-center gap-1"><Timer :size="10" />{{ $t('common.duration') }}</div><div>{{ fmtDuration(item.durationS) }}</div></div>
+        <div><div class="text-muted-fg flex items-center gap-1"><Ruler :size="10" />{{ $t('common.distance') }}</div><div>{{ item.distanceKm != null ? fmtNum(item.distanceKm, 1) + ' km' : '—' }}</div></div>
+        <div class="col-span-2 sm:col-span-1"><div class="text-muted-fg flex items-center gap-1"><MapPin :size="10" />{{ $t('common.start') }}</div>
           <input type="datetime-local" v-model="startTime"
             class="mt-0.5 w-full bg-transparent border border-border rounded px-1 py-0.5 text-[11px] focus:outline-none focus:border-primary"
             :class="startTime !== startTimeOriginal ? 'border-primary text-primary' : ''" />
@@ -336,15 +339,15 @@ const removeMut = useMutation({
       <!-- Available sensor channels — what extra data this file carries beyond GPS -->
       <div v-if="item.hasHeartRate || item.hasCadence || item.hasPower"
         class="flex flex-wrap items-center gap-1.5 text-[11px]">
-        <span class="text-muted-fg">Sensors</span>
+        <span class="text-muted-fg">{{ $t('common.sensors') }}</span>
         <span v-if="item.hasHeartRate" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-border bg-muted/20" style="color:#ef4444">
-          <Heart :size="11" /> Heart rate
+          <Heart :size="11" /> {{ $t('common.heartRate') }}
         </span>
         <span v-if="item.hasCadence" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-border bg-muted/20" style="color:#06b6d4">
-          <Gauge :size="11" /> Cadence
+          <Gauge :size="11" /> {{ $t('common.cadence') }}
         </span>
         <span v-if="item.hasPower" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-border bg-muted/20" style="color:#a855f7">
-          <Zap :size="11" /> Power
+          <Zap :size="11" /> {{ $t('common.power') }}
         </span>
       </div>
 
@@ -354,14 +357,14 @@ const removeMut = useMutation({
         class="flex items-start gap-2 text-[11px] p-2 rounded border border-border bg-muted/10">
         <MapPin :size="12" class="mt-0.5 text-primary shrink-0" />
         <div class="flex-1">
-          <div v-if="predictionLoading" class="text-muted-fg">Looking up location…</div>
+          <div v-if="predictionLoading" class="text-muted-fg">{{ $t('addTour.lookingUpLocation') }}</div>
           <div v-else>
             <span class="font-medium text-foreground">{{ prediction!.startLocation }}</span>
             <span v-if="prediction!.endLocation && prediction!.endLocation !== prediction!.startLocation"
               class="text-muted-fg"> → {{ prediction!.endLocation }}</span>
             <span v-if="prediction!.country" class="ml-1 text-muted-fg">· {{ prediction!.country }}</span>
             <span v-if="prediction!.suggestedTagIds.length" class="ml-1 text-muted-fg">
-              · {{ prediction!.suggestedTagIds.length }} tag{{ prediction!.suggestedTagIds.length === 1 ? '' : 's' }} suggested from nearby rides
+              · {{ $t('addTour.tagsSuggested', prediction!.suggestedTagIds.length) }}
             </span>
           </div>
         </div>
@@ -374,8 +377,8 @@ const removeMut = useMutation({
           @click="mapExpanded = !mapExpanded">
           <component :is="mapExpanded ? ChevronDown : ChevronRight" :size="12" />
           <MapPin :size="11" />
-          <span>{{ mapExpanded ? 'Route' : 'Start location' }}</span>
-          <span class="ml-auto text-[10px] opacity-70">{{ mapExpanded ? 'whole trip' : 'expand to preview the route' }}</span>
+          <span>{{ mapExpanded ? $t('addTour.route') : $t('common.startLocation') }}</span>
+          <span class="ml-auto text-[10px] opacity-70">{{ mapExpanded ? $t('addTour.wholeTrip') : $t('addTour.expandToPreviewRoute') }}</span>
         </button>
         <!-- Only mount the map on demand (no tile loads per inbox item while
              collapsed), and key it to the file so it refreshes when you switch
@@ -387,10 +390,10 @@ const removeMut = useMutation({
               :class="addingPins ? 'border-primary text-primary bg-primary/10' : 'border-border text-muted-fg hover:text-primary hover:border-primary'"
               @click="addingPins = !addingPins; markerDraft = null; eventDraft = null; addChooser = null">
               <MapPin :size="11" />
-              {{ addingPins ? 'Click the map to add here' : 'Add marker / event' }}
+              {{ addingPins ? $t('addTour.clickMapToAddHere') : $t('addTour.addMarkerEvent') }}
             </button>
-            <span v-if="addingPins" class="text-[10px] text-muted-fg">a place (marker) or a moment on this ride (event)</span>
-            <span v-if="stagedEvents.length" class="text-[10px] text-primary ml-auto">{{ stagedEvents.length }} event{{ stagedEvents.length !== 1 ? 's' : '' }} staged</span>
+            <span v-if="addingPins" class="text-[10px] text-muted-fg">{{ $t('addTour.placeMarkerOrMomentOn') }}</span>
+            <span v-if="stagedEvents.length" class="text-[10px] text-primary ml-auto">{{ $t('addTour.eventsStaged', stagedEvents.length) }}</span>
           </div>
           <div class="relative">
             <StartLocationMap
@@ -412,10 +415,10 @@ const removeMut = useMutation({
             <div v-if="addChooser"
               class="absolute top-2 left-1/2 -translate-x-1/2 z-[20] flex items-center gap-2
                      bg-background/95 backdrop-blur-sm border border-border rounded-xl shadow-2xl px-3 py-2">
-              <span class="text-[11px] text-muted-fg">Add here:</span>
-              <button type="button" class="px-2.5 py-1 text-[11px] font-medium rounded border border-border hover:bg-muted/40" @click="chooseMarker">Marker</button>
-              <button type="button" class="px-2.5 py-1 text-[11px] font-semibold rounded bg-primary text-white hover:opacity-90" @click="chooseEvent">Event</button>
-              <button type="button" class="btn-icon" title="Cancel" @click="addChooser = null">✕</button>
+              <span class="text-[11px] text-muted-fg">{{ $t('common.addHere') }}</span>
+              <button type="button" class="px-2.5 py-1 text-[11px] font-medium rounded border border-border hover:bg-muted/40" @click="chooseMarker">{{ $t('common.marker') }}</button>
+              <button type="button" class="px-2.5 py-1 text-[11px] font-semibold rounded bg-primary text-white hover:opacity-90" @click="chooseEvent">{{ $t('common.event') }}</button>
+              <button type="button" class="btn-icon" :title="$t('common.cancel')" @click="addChooser = null">✕</button>
             </div>
             <MarkerEditor v-model="markerDraft" class="absolute top-2 left-1/2 -translate-x-1/2 z-[20] w-64 max-w-[92%]"
               @save="saveMarker" @delete="markerDraft = null" />
@@ -429,28 +432,28 @@ const removeMut = useMutation({
       <!-- Same route, different file: importable (keeps both) — just a heads-up,
            not a duplicate to dismiss. Delete is in the footer if you don't want it. -->
       <div v-if="item.duplicateOfName && !item.existingActivityId" class="text-[11px] p-2 rounded border border-border bg-muted/10 text-muted-fg">
-        Looks like the same <strong>route</strong> as “{{ item.duplicateOfName }}”. Fill in below and Import to keep both, or delete it from the inbox.
+        <RichText :text="$t('addTour.sameRoute', { name: item.duplicateOfName })" />
       </div>
 
       <!-- Name, dense grid for related single-line fields. -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <label class="block text-sm md:col-span-2">
-          <span class="text-xs font-medium text-muted-fg">Name</span>
+          <span class="text-xs font-medium text-muted-fg">{{ $t('common.name') }}</span>
           <input v-model="name" class="mt-1 block w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm focus:border-primary focus:outline-none" />
         </label>
 
         <LocationAutocomplete
           v-model:location="startLocation"
           v-model:country="startCountry"
-          label="Start location"
-          :placeholder-location="firstChunk(prediction?.startLocation) || 'e.g. Ansbach'"
+          :label="$t('common.startLocation')"
+          :placeholder-location="firstChunk(prediction?.startLocation) || $t('addTour.exampleAnsbach')"
           :placeholder-country="prediction?.country?.toUpperCase() || 'DE'"
           :predicted="prediction ? { name: firstChunk(prediction.startLocation), country: prediction.country?.toUpperCase() ?? null } : null"
         />
         <LocationAutocomplete
           v-model:location="endLocation"
           v-model:country="endCountry"
-          label="End location"
+          :label="$t('common.endLocation')"
           :placeholder-location="firstChunk(prediction?.endLocation) || '(blank = loop)'"
           :placeholder-country="prediction?.country?.toUpperCase() || ''"
           :predicted="prediction?.endLocation && prediction.endLocation !== prediction.startLocation
@@ -459,7 +462,7 @@ const removeMut = useMutation({
         />
 
         <label class="block text-sm md:col-span-2">
-          <span class="text-xs font-medium text-muted-fg">Description</span>
+          <span class="text-xs font-medium text-muted-fg">{{ $t('common.description') }}</span>
           <textarea v-model="description" rows="2" class="mt-1 block w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm focus:border-primary focus:outline-none" />
         </label>
       </div>
@@ -468,32 +471,31 @@ const removeMut = useMutation({
       <div class="grid grid-cols-2 gap-3">
         <label class="block text-sm">
           <span class="text-xs font-medium text-muted-fg flex items-center gap-1">
-            <Scale :size="11" /> Weight (kg)
-            <span v-if="currentUser?.weightKg != null && weightKg === currentUser.weightKg" class="text-[10px] font-normal opacity-60">profile</span>
+            <Scale :size="11" /> {{ $t('common.weightKg') }} <span v-if="currentUser?.weightKg != null && weightKg === currentUser.weightKg" class="text-[10px] font-normal opacity-60">{{ $t('addTour.fromProfile') }}</span>
           </span>
           <input v-model.number="weightKg" type="number" step="0.1" min="30" max="200"
-            :placeholder="currentUser?.weightKg != null ? String(currentUser.weightKg) : 'optional'"
+            :placeholder="currentUser?.weightKg != null ? String(currentUser.weightKg) : $t('addTour.optional')"
             class="mt-1 block w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm focus:border-primary focus:outline-none" />
         </label>
 
         <!-- Gear. When none exists yet (masterdata empty) we can't offer a picker,
              so point the user straight at Settings → Gear to create some. -->
         <div class="block text-sm">
-          <span class="text-xs font-medium text-muted-fg flex items-center gap-1"><Bike :size="11" /> Gear</span>
+          <span class="text-xs font-medium text-muted-fg flex items-center gap-1"><Bike :size="11" /> {{ $t('common.gear') }}</span>
           <select v-if="gear && gear.length" v-model="gearId"
             class="mt-1 block w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm focus:border-primary focus:outline-none">
-            <option :value="null">— none —</option>
-            <option v-for="g in gear" :key="g.id!" :value="g.id">{{ g.name }}<template v-if="g.type"> ({{ g.type }})</template></option>
+            <option :value="null">{{ $t('common.none') }}</option>
+            <option v-for="g in gear" :key="g.id!" :value="g.id">{{ g.name }}<template v-if="g.type"> ({{ gearTypeName(g.type) }})</template></option>
           </select>
           <button v-else type="button"
             class="mt-1 w-full inline-flex items-center justify-center gap-1.5 rounded-md border border-dashed border-border px-3 py-2 text-sm text-muted-fg hover:text-primary hover:border-primary transition-colors"
             @click="router.push('/settings?cat=gear')">
-            <Plus :size="13" /> Add gear in Settings
+            <Plus :size="13" /> {{ $t('addTour.addGearInSettings') }}
           </button>
         </div>
 
         <label v-if="users && users.length > 1" class="block text-sm col-span-2">
-          <span class="text-xs font-medium text-muted-fg">Rider</span>
+          <span class="text-xs font-medium text-muted-fg">{{ $t('addTour.rider') }}</span>
           <select v-model="userId" class="mt-1 block w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm focus:border-primary focus:outline-none">
             <option v-for="u in users" :key="u.id!" :value="u.id">{{ u.displayName || u.username }}</option>
           </select>
@@ -504,30 +506,30 @@ const removeMut = useMutation({
       <div class="text-sm">
         <div class="flex items-center gap-1.5 text-xs font-medium text-muted-fg mb-1">
           <CloudSun :size="13" />
-          <span>Weather</span>
-          <span v-if="weatherLoading" class="opacity-60">· looking up…</span>
-          <span v-else-if="weatherAutofilled" class="opacity-60">· auto-filled from Open-Meteo</span>
+          <span>{{ $t('common.weather') }}</span>
+          <span v-if="weatherLoading" class="opacity-60">· {{ $t('addTour.lookingUp') }}</span>
+          <span v-else-if="weatherAutofilled" class="opacity-60">· {{ $t('addTour.autoFilledFromOpenMeteo') }}</span>
         </div>
         <div class="grid grid-cols-3 gap-2">
-          <div><span class="text-[10px] text-muted-fg">Temp °C</span>
+          <div><span class="text-[10px] text-muted-fg">{{ $t('common.tempC') }}</span>
             <input v-model.number="weather.tempC" type="number" step="0.1"
               class="block w-full mt-0.5 rounded border border-border bg-transparent px-2 py-1 text-xs" :placeholder="weatherLoading ? '…' : '—'" />
           </div>
-          <div><span class="text-[10px] text-muted-fg">Humidity %</span>
+          <div><span class="text-[10px] text-muted-fg">{{ $t('common.humidity') }}</span>
             <input v-model.number="weather.humidityPct" type="number"
               class="block w-full mt-0.5 rounded border border-border bg-transparent px-2 py-1 text-xs" :placeholder="weatherLoading ? '…' : '—'" />
           </div>
-          <div><span class="text-[10px] text-muted-fg">Wind kph</span>
+          <div><span class="text-[10px] text-muted-fg">{{ $t('common.wind') }}</span>
             <input v-model.number="weather.windKph" type="number" step="0.1"
               class="block w-full mt-0.5 rounded border border-border bg-transparent px-2 py-1 text-xs" :placeholder="weatherLoading ? '…' : '—'" />
           </div>
         </div>
         <div class="mt-2 flex items-center gap-2">
           <label class="flex-1 block text-sm">
-            <span class="text-[10px] text-muted-fg">Condition</span>
+            <span class="text-[10px] text-muted-fg">{{ $t('common.condition') }}</span>
             <select v-model="weatherCondition" class="mt-0.5 block w-full rounded border border-border bg-transparent px-2 py-1 text-xs">
               <option value="">—</option>
-              <option v-for="c in conditions" :key="c" :value="c">{{ c }}</option>
+              <option v-for="c in conditions" :key="c" :value="c">{{ weatherLabel(c) }}</option>
             </select>
           </label>
           <component
@@ -540,13 +542,13 @@ const removeMut = useMutation({
       </div>
 
       <div>
-        <span class="text-xs font-medium text-muted-fg flex items-center gap-1 mb-1"><TagIcon :size="11" /> Tags</span>
+        <span class="text-xs font-medium text-muted-fg flex items-center gap-1 mb-1"><TagIcon :size="11" /> {{ $t('common.tags') }}</span>
         <TagCombobox v-model="selectedTags" />
       </div>
 
       <!-- Photos — dropped here now, moved to the ride's media folder on import -->
       <div>
-        <span class="text-xs font-medium text-muted-fg flex items-center gap-1 mb-1"><ImagePlus :size="11" /> Photos</span>
+        <span class="text-xs font-medium text-muted-fg flex items-center gap-1 mb-1"><ImagePlus :size="11" /> {{ $t('common.photos') }}</span>
         <div
           class="rounded-md border border-dashed px-3 py-3 text-center transition-colors cursor-pointer"
           :class="mediaDragOver ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'"
@@ -559,7 +561,7 @@ const removeMut = useMutation({
             @change="addMedia(($event.target as HTMLInputElement).files); ($event.target as HTMLInputElement).value = ''" />
           <div class="text-[11px] text-muted-fg flex items-center justify-center gap-1.5">
             <ImagePlus :size="13" />
-            {{ mediaUploading ? 'Uploading…' : 'Drop photos or videos here, or click to choose' }}
+            {{ mediaUploading ? $t('common.uploading') : $t('common.dropPhotosOrVideosHere') }}
           </div>
         </div>
         <div v-if="media && media.length" class="grid grid-cols-4 sm:grid-cols-5 gap-1.5 mt-2">
@@ -568,7 +570,7 @@ const removeMut = useMutation({
             <img v-else :src="mediaUrl(name)" :alt="name" class="w-full h-full object-cover" loading="lazy" />
             <button type="button"
               class="absolute top-1 right-1 w-5 h-5 inline-flex items-center justify-center rounded-full bg-red-600 text-white shadow ring-1 ring-white/70 hover:bg-red-700 transition-colors"
-              title="Delete photo" @click.stop="removeMedia(name)">
+              :title="$t('common.deletePhoto')" @click.stop="removeMedia(name)">
               <XIcon :size="12" :stroke-width="3" />
             </button>
           </div>
@@ -580,17 +582,16 @@ const removeMut = useMutation({
     <div class="flex items-center justify-between gap-2 px-4 py-3 border-t border-border bg-muted/10">
       <div class="flex items-center gap-2">
         <button class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded border border-amber-300 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20 disabled:opacity-50"
-          title="Remove from inbox — moves to ~/.tourgaze/inbox-ignored/ (bytes kept, drag back to undo), won't re-stage from your device. Does NOT delete the ride from your library."
+          :title="$t('addTour.removeFromInboxMovesTo')"
           :disabled="removeMut.isPending.value" @click="removeMut.mutate()">
-          <Trash2 :size="12" /> {{ removeMut.isPending.value ? 'Removing…' : 'Remove from inbox' }}
+          <Trash2 :size="12" /> {{ removeMut.isPending.value ? $t('common.removing') : $t('common.removeFromInbox') }}
         </button>
         <span v-if="item.existingActivityId" class="inline-flex items-center gap-1 text-[11px] text-amber-600 dark:text-amber-400">
-          Already in your library —
-          <span class="font-mono select-all" :title="item.existingActivityId">{{ item.existingActivityId }}</span>
+          {{ $t('addTour.alreadyInLibrary') }} — <span class="font-mono select-all" :title="item.existingActivityId">{{ item.existingActivityId }}</span>
           <button
             type="button"
             class="p-0.5 rounded hover:bg-amber-500/15 transition-colors"
-            title="Show this ride in the track list"
+            :title="$t('common.showRideInTrackList')"
             @click="router.push(`/tour/${item.existingActivityId}`)"
           >
             <ArrowUpRight :size="13" />
@@ -598,13 +599,13 @@ const removeMut = useMutation({
         </span>
       </div>
       <div class="flex gap-2">
-        <button class="px-3 py-1.5 text-xs font-medium rounded border border-border text-muted-fg hover:text-foreground" @click="emit('cancel')">{{ item.existingActivityId ? 'Close' : 'Cancel' }}</button>
+        <button class="px-3 py-1.5 text-xs font-medium rounded border border-border text-muted-fg hover:text-foreground" @click="emit('cancel')">{{ item.existingActivityId ? $t('common.close') : $t('common.cancel') }}</button>
         <!-- No Save for an already-imported file: importing again would duplicate /
              override the existing ride. Delete-from-inbox (left) is the only action. -->
         <button v-if="!item.existingActivityId"
           class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded bg-primary text-primary-fg hover:bg-primary/90 disabled:opacity-50"
           :disabled="importMut.isPending.value" @click="importMut.mutate()">
-          <Save :size="12" /> {{ importMut.isPending.value ? 'Saving…' : 'Save' }}
+          <Save :size="12" /> {{ importMut.isPending.value ? $t('common.saving') : $t('common.save') }}
         </button>
       </div>
     </div>

@@ -19,6 +19,7 @@ import { X, Plus, ChevronRight, ChevronDown, Check } from '@lucide/vue'
 import { onClickOutside } from '@vueuse/core'
 import { getTags, createTag, type Tag } from '@/api/client'
 import DynamicIcon from '@/components/DynamicIcon.vue'
+import { tr } from '@/i18n'
 
 const ROOT = '__root__'
 
@@ -144,12 +145,12 @@ const createMut = useMutation({
       next.add(created.id)
       emit('update:modelValue', next)
     }
-    push.success({ title: 'Tag created', message: created?.name ?? '' })
+    push.success({ title: tr('tags.tagCreated'), message: created?.name ?? '' })
     text.value = ''
     activeIndex.value = 0
     nextTick(() => inputRef.value?.focus())
   },
-  onError: () => push.error('Could not create tag'),
+  onError: () => push.error(tr('tags.couldNotCreateTag')),
 })
 
 function commit(i: number) {
@@ -207,14 +208,14 @@ function onKeydown(e: KeyboardEvent) {
         <DynamicIcon v-if="t.icon" :name="t.icon" :size="11" :style="{ color: t.color || undefined }" />
         <span v-else class="inline-block w-2 h-2 rounded-sm" :style="{ backgroundColor: t.color || '#94a3b8' }" />
         <span class="truncate max-w-[160px]">{{ t.name }}</span>
-        <button class="hover:text-red-500" title="Remove tag" @click.stop="remove(t.id!)"><X :size="10" /></button>
+        <button class="hover:text-red-500" :title="$t('tags.removeTag')" @click.stop="remove(t.id!)"><X :size="10" /></button>
       </span>
 
       <input
         ref="inputRef"
         v-model="text"
         type="text"
-        :placeholder="selectedTags.length ? 'add tag…' : 'Type to search or create tags…'"
+        :placeholder="selectedTags.length ? $t('tags.addTag') : $t('tags.typeToSearchOrCreate')"
         class="flex-1 min-w-[120px] bg-transparent border-none outline-none py-0.5"
         autocomplete="off"
         @focus="open = true"
@@ -263,7 +264,7 @@ function onKeydown(e: KeyboardEvent) {
         @click="createMut.mutate(text.trim())"
       >
         <Plus :size="12" class="shrink-0" />
-        <span class="truncate">Create “{{ text.trim() }}”</span>
+        <span class="truncate">{{ $t('tags.createNamed', { name: text.trim() }) }}</span>
       </button>
     </div>
   </div>

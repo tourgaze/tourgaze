@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { useQuery } from '@tanstack/vue-query'
 import { getSettings } from '@/api/client'
+import RichText from '@/components/RichText.vue'
 
 const { data: settings, isPending } = useQuery({ queryKey: ['settings'], queryFn: getSettings })
 </script>
 
 <template>
   <div class="max-w-3xl">
-    <p class="text-xs text-muted-fg mb-3">Raw key/value pairs read from the <code>setting</code> table. Edit via Profile / Device / etc. — direct edits aren't possible here.</p>
+    <p class="text-xs text-muted-fg mb-3"><RichText :text="$t('settings.advanced.hint')" /></p>
     <div v-if="isPending" class="animate-pulse flex flex-col gap-2">
       <div v-for="i in 4" :key="i" class="h-8 bg-muted/20 rounded"></div>
     </div>

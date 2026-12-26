@@ -33,7 +33,7 @@ spec/       openapi.json — generated from the backend, consumed by the fronten
 `views/` (routed pages) · `components/` (incl. `ActivityMap`, `MapRenderer`,
 `EliteStats`, panels) · `composables/` (track data, HR zones, replay cameras) ·
 `api/client.ts` (typed fetch wrappers) · `types/schema.ts` (generated) ·
-`enums/generated/` (generated) · `lib/geo.ts` (distance) · `workers/` (off-thread
+`enums/generated/` (generated) · `i18n/` (interface texts) · `lib/geo.ts` (distance) · `workers/` (off-thread
 segment builder).
 
 ## Running
@@ -98,6 +98,11 @@ cd frontend && npm run generate          # = gen:api + gen:enums
 - **New ride formats:** implement `TrackFileParser` in `io.github.tourgaze.parser`
   and register it as a `@Component`, then add the extension to `SourceFormat`. No
   format conditionals anywhere else (provider pattern).
+- **Interface texts** live in `src/i18n/locales/en.json`; components use `$t('ns.key')`,
+  script code uses `tr('ns.key')`. ESLint refuses hard-coded texts in templates, and a
+  unit test finds unknown and unused keys. Keep an existing key when you only reword the
+  English text; give a text with another meaning its own key. Numbers and dates go through
+  `lib/format.ts` / `formatLocale`. The backend's messages are still English.
 - **Distance:** use `util.Geo.distanceM` / `distanceKm` (GeographicLib) on the
   backend and `src/lib/geo.ts` on the frontend. Don't re-roll haversine.
 - **vue-query keys** must be reactive *values*, not getters:
@@ -108,7 +113,7 @@ cd frontend && npm run generate          # = gen:api + gen:enums
 ## Checks before a PR
 
 ```bash
-cd frontend && npx vue-tsc --noEmit && npm run lint
+cd frontend && npx vue-tsc --noEmit && npm run lint && npm run test:unit
 cd server   && mvn verify
 cd frontend && npx playwright test     # e2e — needs a running backend with data
 ```

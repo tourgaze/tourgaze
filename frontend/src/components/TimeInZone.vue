@@ -27,7 +27,7 @@ const rows = computed(() =>
        Z#·duration line. The full per-zone breakdown lives in the stats panel. -->
   <div v-if="totalSec > 0" class="px-3 py-1.5 border-t border-border bg-muted/10">
     <div class="flex items-center gap-2">
-      <span class="text-[10px] font-semibold uppercase tracking-wide text-muted-fg shrink-0">Zones</span>
+      <span class="text-[10px] font-semibold uppercase tracking-wide text-muted-fg shrink-0">{{ $t('stats.zones') }}</span>
       <div class="flex h-2.5 flex-1 rounded overflow-hidden bg-muted/30">
         <div
           v-for="r in rows"

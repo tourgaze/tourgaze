@@ -2,13 +2,20 @@
 import { computed, ref, watch } from 'vue'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { push } from 'notivue'
-import { Globe, Save } from '@lucide/vue'
+import { ExternalLink, Globe, Languages, Save } from '@lucide/vue'
 import { getSettings, saveSetting } from '@/api/client'
+import { chosenLanguage, languageName, setUiLanguage, tr, uiLanguage, uiLanguages } from '@/i18n'
+import RichText from '@/components/RichText.vue'
+
+// Language of the interface: kept per browser, applied right away (reloads the page).
+const HELP_TRANSLATE_URL = 'https://github.com/tourgaze/tourgaze/blob/main/CONTRIBUTING.md#translations'
+const uiChoice = ref(chosenLanguage ?? '')
+watch(uiChoice, (code) => setUiLanguage(code || null))
 
 const qc = useQueryClient()
 const { data: settings } = useQuery({ queryKey: ['settings'], queryFn: getSettings })
 
-// Backend default is 'de' when the setting row doesn't exist (per PredictionService.currentLanguage).
+// Language of place names. Backend default is 'de' when the setting row doesn't exist (per PredictionService.currentLanguage).
 const LANG_KEY = 'app.language'
 const language = ref<string>('de')
 const dirty = ref(false)
@@ -33,8 +40,8 @@ watch(settings, (list) => {
 
 const saveTimezoneMut = useMutation({
   mutationFn: () => saveSetting('app.timezone', timezone.value.trim()),
-  onSuccess: () => { qc.invalidateQueries({ queryKey: ['settings'] }); push.success({ title: 'Timezone saved' }) },
-  onError: () => push.error('Could not save timezone'),
+  onSuccess: () => { qc.invalidateQueries({ queryKey: ['settings'] }); push.success({ title: tr('settings.language.timezoneSaved') }) },
+  onError: () => push.error(tr('settings.language.couldNotSaveTimezone')),
 })
 
 const OPTIONS = [
@@ -52,9 +59,9 @@ const saveMut = useMutation({
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: ['settings'] })
     dirty.value = false
-    push.success({ title: 'Language saved' })
+    push.success({ title: tr('settings.language.placeNamesSaved') })
   },
-  onError: () => push.error('Could not save language'),
+  onError: () => push.error(tr('common.couldNotSave')),
 })
 
 function pick(code: string) {
@@ -65,15 +72,30 @@ function pick(code: string) {
 
 <template>
   <div class="w-full space-y-4">
-    <p class="text-xs text-muted-fg flex items-start gap-1.5">
-      <Globe :size="13" class="mt-0.5 text-primary shrink-0" />
-      <span>
-        Language used when reverse-geocoding ride start / end locations from OpenStreetMap.
-        Pick <strong>Deutsch</strong> if you want place names like
-        <code>Mallorca, Spanien</code> instead of <code>Majorca, Spain</code>.
-        Only affects predicted text — the rest of the UI is currently English-only.
-      </span>
-    </p>
+    <div class="border-b border-border pb-4">
+      <label class="block text-sm">
+        <span class="text-xs font-medium flex items-center gap-1.5">
+          <Languages :size="13" class="text-primary shrink-0" /> {{ $t('settings.language.interface') }}
+        </span>
+        <select v-model="uiChoice" class="mt-1 block w-full rounded border border-border bg-transparent px-2 py-1.5 text-sm">
+          <option value="">{{ $t('settings.language.automatic') }}</option>
+          <option v-for="code in uiLanguages" :key="code" :value="code" :lang="code">{{ languageName(code) }}</option>
+        </select>
+      </label>
+      <p class="mt-1 text-[10px] text-muted-fg">
+        {{ $t('settings.language.interfaceHint', { language: languageName(uiLanguage) }) }}
+        <a :href="HELP_TRANSLATE_URL" target="_blank" rel="noopener" class="inline-flex items-center gap-0.5 text-primary hover:underline">
+          {{ $t('settings.language.helpTranslate') }} <ExternalLink :size="10" />
+        </a>
+      </p>
+    </div>
+
+    <div>
+      <h3 class="text-xs font-medium flex items-center gap-1.5">
+        <Globe :size="13" class="text-primary shrink-0" /> {{ $t('settings.language.placeNames') }}
+      </h3>
+      <p class="mt-1 text-[10px] text-muted-fg">{{ $t('settings.language.placeNamesHint') }}</p>
+    </div>
 
     <div class="space-y-2">
       <div v-for="opt in OPTIONS" :key="opt.code"
@@ -96,28 +118,27 @@ function pick(code: string) {
 
     <div class="flex items-center justify-between border-t border-border pt-3">
       <div class="text-[11px] text-muted-fg">
-        Preview: <span class="text-foreground font-mono">{{ currentExample }}</span>
+        {{ $t('settings.language.preview') }} <span class="text-foreground font-mono">{{ currentExample }}</span>
       </div>
       <button
         class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary text-primary-fg text-xs font-medium rounded hover:bg-primary/90 disabled:opacity-50"
         :disabled="!dirty || saveMut.isPending.value"
         @click="saveMut.mutate()">
-        <Save :size="12" /> {{ saveMut.isPending.value ? 'Saving…' : 'Save' }}
+        <Save :size="12" /> {{ saveMut.isPending.value ? $t('common.saving') : $t('common.save') }}
       </button>
     </div>
 
     <label class="block text-sm border-t border-border pt-4">
-      <span class="text-xs font-medium text-muted-fg">Timezone</span>
+      <span class="text-xs font-medium text-muted-fg">{{ $t('settings.language.timezone') }}</span>
       <p class="text-[10px] text-muted-fg mb-1 mt-0.5">
-        IANA name (e.g. <code>Europe/Berlin</code>, <code>America/New_York</code>). Used to render
-        local times for your rides.
+        <RichText :text="$t('settings.language.timezoneHint')" />
       </p>
       <div class="flex gap-2">
         <input v-model="timezone" type="text" placeholder="Europe/Berlin"
           class="flex-1 mt-1 rounded-md border border-border bg-transparent px-3 py-2 text-sm font-mono focus:border-primary focus:outline-none" />
         <button class="mt-1 inline-flex items-center gap-1 px-3 py-2 bg-primary text-primary-fg text-xs font-medium rounded hover:bg-primary/90 disabled:opacity-50"
           :disabled="saveTimezoneMut.isPending.value" @click="saveTimezoneMut.mutate()">
-          <Save :size="12" /> Save
+          <Save :size="12" /> {{ $t('common.save') }}
         </button>
       </div>
     </label>

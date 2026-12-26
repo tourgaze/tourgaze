@@ -14,6 +14,8 @@ import { getEventTypes, createEventType, updateEventType, deleteEventType, type 
 import IconPicker from '@/components/IconPicker.vue'
 import DynamicIcon from '@/components/DynamicIcon.vue'
 import { Trash2, Plus, Eye, EyeOff } from '@lucide/vue'
+import { tr } from '@/i18n'
+import RichText from '@/components/RichText.vue'
 
 type Proposal = { key: string; name: string; icon: string }
 
@@ -47,17 +49,17 @@ const createMut = useMutation({
     icon: newIcon.value || undefined, color: newColor.value, enabled: true,
   } as EventType),
   onSuccess: () => { newName.value = ''; newKey.value = ''; newIcon.value = ''; refresh() },
-  onError: (e: any) => push.error(String(e?.message ?? '').includes('409') ? 'An event type with that name already exists' : 'Could not add event type'),
+  onError: (e: any) => push.error(String(e?.message ?? '').includes('409') ? tr('settings.eventTypes.eventTypeWithNameAlready') : tr('settings.eventTypes.couldNotAddEventType')),
 })
 const saveMut = useMutation({
   mutationFn: (t: EventType) => updateEventType(t.id!, t),
   onSuccess: () => refresh(),
-  onError: () => push.error('Could not save'),
+  onError: () => push.error(tr('common.couldNotSave')),
 })
 const deleteMut = useMutation({
   mutationFn: (id: string) => deleteEventType(id),
   onSuccess: () => refresh(),
-  onError: () => push.error('Could not delete'),
+  onError: () => push.error(tr('common.couldNotDelete')),
 })
 
 function toggleEnabled(t: EventType) { saveMut.mutate({ ...t, enabled: !t.enabled }) }
@@ -71,10 +73,7 @@ function isLocked(t: EventType): boolean { return !!t.key && SYSTEM_KEYS.has(t.k
 <template>
   <div class="w-full space-y-4">
     <p class="text-[11px] text-muted-fg">
-      Things that happened on a ride — pinned on the replay map. The importer adds
-      <code>Rainfall</code> automatically when it detects a shower; add your own
-      kinds (drink break, puncture, …) here. The name/icon/colour are what the GUI
-      shows; hiding keeps old events valid.
+      <RichText :text="$t('settings.eventTypes.hint')" />
     </p>
 
     <!-- List -->
@@ -89,14 +88,14 @@ function isLocked(t: EventType): boolean { return !!t.key && SYSTEM_KEYS.has(t.k
         <code class="text-[10px] text-muted-fg shrink-0">{{ t.key }}</code>
         <div class="w-36 shrink-0"><IconPicker :model-value="t.icon ?? ''" @update:model-value="saveMut.mutate({ ...t, icon: $event || undefined })" /></div>
         <input type="color" :value="t.color || '#64748b'" @change="saveMut.mutate({ ...t, color: ($event.target as HTMLInputElement).value })"
-          class="w-7 h-7 rounded border border-border bg-transparent cursor-pointer shrink-0" title="Colour" />
+          class="w-7 h-7 rounded border border-border bg-transparent cursor-pointer shrink-0" :title="$t('common.color')" />
         <button class="btn-icon shrink-0" :disabled="isLocked(t)"
-          :title="isLocked(t) ? 'System type — managed by the app' : (t.enabled ? 'Hide' : 'Show')"
+          :title="isLocked(t) ? $t('settings.eventTypes.systemTypeManagedByApp') : (t.enabled ? $t('common.hide') : $t('common.show'))"
           :class="isLocked(t) ? 'opacity-30 cursor-not-allowed' : ''"
           @click="!isLocked(t) && toggleEnabled(t)">
           <component :is="t.enabled ? Eye : EyeOff" :size="14" />
         </button>
-        <button v-if="!t.builtin" class="btn-icon btn-icon-danger shrink-0" title="Delete"
+        <button v-if="!t.builtin" class="btn-icon btn-icon-danger shrink-0" :title="$t('common.delete')"
           @click="deleteMut.mutate(t.id!)"><Trash2 :size="14" /></button>
       </div>
     </div>
@@ -107,16 +106,16 @@ function isLocked(t: EventType): boolean { return !!t.key && SYSTEM_KEYS.has(t.k
       <span class="inline-flex items-center justify-center w-6 h-6 rounded-full shrink-0 text-white" :style="{ background: newColor }">
         <DynamicIcon :name="newIcon" :size="13" />
       </span>
-      <input v-model="newName" required list="event-type-hints" placeholder="New event type — e.g. Drink break…"
+      <input v-model="newName" required list="event-type-hints" :placeholder="$t('settings.eventTypes.newEventTypeExampleDrink')"
         class="flex-1 min-w-0 px-2 py-1.5 text-sm rounded border border-border bg-transparent focus:outline-none focus:border-primary" />
       <datalist id="event-type-hints">
         <option v-for="h in hints" :key="h.key" :value="h.name" />
       </datalist>
       <div class="w-36 shrink-0"><IconPicker v-model="newIcon" /></div>
-      <input type="color" v-model="newColor" class="w-7 h-7 rounded border border-border bg-transparent cursor-pointer shrink-0" title="Colour" />
+      <input type="color" v-model="newColor" class="w-7 h-7 rounded border border-border bg-transparent cursor-pointer shrink-0" :title="$t('common.color')" />
       <button type="submit" :disabled="createMut.isPending.value || !newName.trim()"
         class="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium rounded bg-primary text-primary-fg hover:bg-primary/90 disabled:opacity-50 shrink-0">
-        <Plus :size="13" /> Add
+        <Plus :size="13" /> {{ $t('common.add') }}
       </button>
     </form>
   </div>

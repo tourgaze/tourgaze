@@ -6,6 +6,8 @@ import { getGear, createGear, updateGear, deleteGear, type Gear } from '@/api/cl
 import { Trash2, Bike, Pencil, Check, X } from '@lucide/vue'
 import { gearIconSvg } from '@/gearIcons'
 import IconPicker from '@/components/IconPicker.vue'
+import { gearTypeName } from '@/lib/builtinNames'
+import { tr } from '@/i18n'
 
 // Free-form on the backend; these are the common ones we suggest in the form.
 const GEAR_TYPES = ['bike', 'shoes', 'wetsuit', 'other'] as const
@@ -31,7 +33,7 @@ const createMut = useMutation({
   }),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: ['gear'] })
-    push.success({ title: 'Gear added' })
+    push.success({ title: tr('settings.gear.gearAdded') })
     newName.value = ''
     newType.value = 'bike'
     newDescription.value = ''
@@ -39,7 +41,7 @@ const createMut = useMutation({
     newAssisted.value = false
     newWeightKg.value = null
   },
-  onError: () => push.error('Failed to add gear'),
+  onError: () => push.error(tr('settings.gear.failedToAddGear')),
 })
 
 // ── Inline edit ──────────────────────────────────────────────────────────────
@@ -79,16 +81,16 @@ const updateMut = useMutation({
   },
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: ['gear'] })
-    push.success({ title: 'Gear updated' })
+    push.success({ title: tr('settings.gear.gearUpdated') })
     editingId.value = null
   },
-  onError: () => push.error('Failed to update gear'),
+  onError: () => push.error(tr('settings.gear.failedToUpdateGear')),
 })
 
 const deleteMut = useMutation({
   mutationFn: (id: string) => deleteGear(id),
-  onSuccess: () => { qc.invalidateQueries({ queryKey: ['gear'] }); push.success({ title: 'Gear deleted' }) },
-  onError: () => push.error('Failed to delete gear'),
+  onSuccess: () => { qc.invalidateQueries({ queryKey: ['gear'] }); push.success({ title: tr('settings.gear.gearDeleted') }) },
+  onError: () => push.error(tr('settings.gear.failedToDeleteGear')),
 })
 </script>
 
@@ -98,7 +100,7 @@ const deleteMut = useMutation({
       <div v-for="i in 2" :key="i" class="h-10 bg-muted/20 rounded"></div>
     </div>
     <div v-else-if="!gear || gear.length === 0" class="text-sm text-muted-fg p-4 border border-dashed border-border rounded text-center">
-      No gear yet. Add a bike or pair of shoes below — it'll show up when adding a tour.
+      {{ $t('settings.gear.noGearYetAddBike') }}
     </div>
     <div v-else class="space-y-2">
       <div v-for="g in gear" :key="g.id!" class="p-3 bg-muted/10 border border-border rounded text-sm">
@@ -110,7 +112,7 @@ const deleteMut = useMutation({
             <div class="min-w-0">
               <div class="font-medium text-foreground truncate">{{ g.name }}</div>
               <div class="text-[11px] text-muted-fg truncate">
-                <span v-if="g.type" class="uppercase tracking-wide">{{ g.type }}</span>
+                <span v-if="g.type" class="uppercase tracking-wide">{{ gearTypeName(g.type) }}</span>
                 <span v-if="g.type && g.description"> · </span>
                 <span v-if="g.description">{{ g.description }}</span>
                 <span v-if="g.weightKg"> · {{ g.weightKg }} kg</span>
@@ -118,45 +120,45 @@ const deleteMut = useMutation({
             </div>
           </div>
           <div class="flex items-center gap-0.5 shrink-0">
-            <button class="btn-icon" title="Edit" @click="startEdit(g)"><Pencil :size="14" /></button>
-            <button class="btn-icon btn-icon-danger" title="Delete" @click="deleteMut.mutate(g.id!)"><Trash2 :size="14" /></button>
+            <button class="btn-icon" :title="$t('common.edit')" @click="startEdit(g)"><Pencil :size="14" /></button>
+            <button class="btn-icon btn-icon-danger" :title="$t('common.delete')" @click="deleteMut.mutate(g.id!)"><Trash2 :size="14" /></button>
           </div>
         </div>
 
         <!-- Edit row -->
         <form v-else class="space-y-2" @submit.prevent="updateMut.mutate()">
           <div class="grid grid-cols-2 gap-2">
-            <input v-model="editName" required placeholder="Name"
+            <input v-model="editName" required :placeholder="$t('common.name')"
               class="px-2.5 py-1.5 text-sm rounded border border-border bg-background focus:outline-none focus:border-primary" />
             <select v-model="editType"
               class="px-2.5 py-1.5 text-sm rounded border border-border bg-background focus:outline-none focus:border-primary">
-              <option v-for="t in GEAR_TYPES" :key="t" :value="t">{{ t }}</option>
+              <option v-for="t in GEAR_TYPES" :key="t" :value="t">{{ gearTypeName(t) }}</option>
             </select>
           </div>
-          <input v-model="editDescription" placeholder="Description (optional)"
+          <input v-model="editDescription" :placeholder="$t('settings.gear.descriptionOptional')"
             class="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background focus:outline-none focus:border-primary" />
           <div class="flex items-center gap-2">
-            <span class="text-[11px] text-muted-fg mr-0.5">Icon</span>
+            <span class="text-[11px] text-muted-fg mr-0.5">{{ $t('common.icon') }}</span>
             <div class="w-48"><IconPicker v-model="editIcon" /></div>
           </div>
           <label class="flex items-center gap-2 text-[12px]">
-            <span class="text-muted-fg">Weight</span>
+            <span class="text-muted-fg">{{ $t('settings.gear.weight') }}</span>
             <input v-model.number="editWeightKg" type="number" min="0" step="0.1" placeholder="kg"
               class="w-24 px-2.5 py-1.5 text-sm rounded border border-border bg-background focus:outline-none focus:border-primary" />
-            <span class="text-[10px] text-muted-fg">kg — added to body weight for the power estimate</span>
+            <span class="text-[10px] text-muted-fg">{{ $t('settings.gear.kgAddedToBodyWeight') }}</span>
           </label>
           <label class="flex items-center gap-1.5 text-[12px] cursor-pointer select-none">
             <input type="checkbox" v-model="editAssisted" class="accent-primary" />
-            Motor-assisted (e-bike) <span class="text-[10px] text-muted-fg">— kept out of speed/power records</span>
+            {{ $t('settings.gear.motorAssisted') }} <span class="text-[10px] text-muted-fg">— {{ $t('settings.gear.motorHint') }}</span>
           </label>
           <div class="flex items-center gap-1.5">
             <button type="submit" :disabled="updateMut.isPending.value || !editName.trim()"
               class="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium rounded bg-primary text-primary-fg hover:bg-primary/90 disabled:opacity-50">
-              <Check :size="13" /> Save
+              <Check :size="13" /> {{ $t('common.save') }}
             </button>
             <button type="button" class="inline-flex items-center gap-1 px-3 py-1.5 text-sm rounded border border-border text-muted-fg hover:text-foreground"
               @click="cancelEdit">
-              <X :size="13" /> Cancel
+              <X :size="13" /> {{ $t('common.cancel') }}
             </button>
           </div>
         </form>
@@ -164,34 +166,34 @@ const deleteMut = useMutation({
     </div>
 
     <form @submit.prevent="createMut.mutate()" class="p-4 border border-border bg-background rounded space-y-2">
-      <h3 class="font-medium text-sm">Add gear</h3>
+      <h3 class="font-medium text-sm">{{ $t('common.addGear') }}</h3>
       <div class="grid grid-cols-2 gap-3">
-        <input v-model="newName" required placeholder="e.g. Canyon Endurace"
+        <input v-model="newName" required :placeholder="$t('settings.gear.exampleCanyonEndurace')"
           class="px-3 py-1.5 text-sm rounded border border-border bg-transparent focus:outline-none focus:border-primary" />
         <select v-model="newType"
           class="px-3 py-1.5 text-sm rounded border border-border bg-transparent focus:outline-none focus:border-primary">
-          <option v-for="t in GEAR_TYPES" :key="t" :value="t">{{ t }}</option>
+          <option v-for="t in GEAR_TYPES" :key="t" :value="t">{{ gearTypeName(t) }}</option>
         </select>
       </div>
-      <input v-model="newDescription" placeholder="Description (optional)"
+      <input v-model="newDescription" :placeholder="$t('settings.gear.descriptionOptional')"
         class="w-full px-3 py-1.5 text-sm rounded border border-border bg-transparent focus:outline-none focus:border-primary" />
       <div class="flex items-center gap-2">
-        <span class="text-[11px] text-muted-fg mr-0.5">Icon</span>
+        <span class="text-[11px] text-muted-fg mr-0.5">{{ $t('common.icon') }}</span>
         <div class="w-48"><IconPicker v-model="newIcon" /></div>
       </div>
       <label class="flex items-center gap-2 text-[12px]">
-        <span class="text-muted-fg">Weight</span>
+        <span class="text-muted-fg">{{ $t('settings.gear.weight') }}</span>
         <input v-model.number="newWeightKg" type="number" min="0" step="0.1" placeholder="kg"
           class="w-24 px-3 py-1.5 text-sm rounded border border-border bg-transparent focus:outline-none focus:border-primary" />
-        <span class="text-[10px] text-muted-fg">kg — added to body weight for the power estimate</span>
+        <span class="text-[10px] text-muted-fg">{{ $t('settings.gear.kgAddedToBodyWeight') }}</span>
       </label>
       <label class="flex items-center gap-1.5 text-[12px] cursor-pointer select-none">
         <input type="checkbox" v-model="newAssisted" class="accent-primary" />
-        Motor-assisted (e-bike) <span class="text-[10px] text-muted-fg">— kept out of speed/power records</span>
+        {{ $t('settings.gear.motorAssisted') }} <span class="text-[10px] text-muted-fg">— {{ $t('settings.gear.motorHint') }}</span>
       </label>
       <button type="submit" :disabled="createMut.isPending.value || !newName.trim()"
         class="px-4 py-1.5 bg-primary text-primary-fg text-sm font-medium rounded hover:bg-primary/90 disabled:opacity-50">
-        Add
+        {{ $t('common.add') }}
       </button>
     </form>
   </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { mapTexts } from '@/lib/mapTexts'
 import { onMounted, onUnmounted, watch, ref, computed } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import * as maplibregl from 'maplibre-gl'
@@ -108,7 +109,7 @@ function ensureMap() {
   const center = centerLngLat()
   if (!center) return // nothing to show yet — a watcher re-calls when data lands
 
-  map = new maplibregl.Map({
+  map = new maplibregl.Map({ locale: mapTexts(),
     container: containerEl.value,
     interactive: props.interactive,    // read-only preview unless placing markers
     attributionControl: { compact: true },   // OSM/CARTO terms require visible credit
@@ -267,6 +268,6 @@ watch(() => props.points, (pts) => {
 <template>
   <div v-if="hasGeometry || (activityId && routeFetching)" ref="containerEl" class="w-full rounded border border-border overflow-hidden" :class="heightClass" />
   <div v-else class="w-full rounded border border-dashed border-border flex items-center justify-center text-[11px] text-muted-fg" :class="heightClass">
-    No GPS track to preview
+    {{ $t('map.noGpsTrackToPreview') }}
   </div>
 </template>

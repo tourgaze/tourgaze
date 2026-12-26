@@ -26,6 +26,9 @@ import {
 import type { TileProvider } from '@/api/client'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import { mapTexts } from '@/lib/mapTexts'
+import { eventTypeName } from '@/lib/builtinNames'
+import { tr } from '@/i18n'
 
 const props = defineProps<{
   activityId: string
@@ -342,7 +345,7 @@ function renderPhotoMarkers() {
     // Distinct marker per origin: public (discovered) vs personal (yours).
     const isPublic = m.origin === 'public'
     el.className = isPublic ? 'map-photo-pin map-photo-pin--public' : 'map-photo-pin map-photo-pin--personal'
-    el.title = `${isPublic ? 'Public domain' : 'Personal'} · ${m.name}`
+    el.title = `${isPublic ? tr('common.publicDomain') : tr('common.personal')} · ${m.name}`
     el.innerHTML = isPublic
       ? '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 0 20a15.3 15.3 0 0 1 0-20"/></svg>'
       : riderGlyph('currentColor', 2.2)
@@ -418,7 +421,7 @@ function renderEvents() {
     const el = document.createElement('div')
     el.className = 'map-event-pin'
     el.style.background = t?.color || '#3b82f6'
-    el.title = ev.label || t?.name || ev.type || 'Event'
+    el.title = ev.label || (t ? eventTypeName(t) : ev.type) || tr('common.event')
     el.innerHTML = gearIconSvg(t?.icon || 'MapPin', 13, '#fff')
     el.addEventListener('click', (e) => { e.stopPropagation(); editingEvent.value = { ...ev, _idx: i } })
     eventEls.push(new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([ev.lon, ev.lat]).addTo(map!))
@@ -830,7 +833,7 @@ function initMap(provider: string) {
   // (no waiting on an external style JSON fetch) and lets the rest of the
   // pipeline assume our raster-overlay setup is the default.
   currentStyleMode = 'raster'
-  map = new maplibregl.Map({
+  map = new maplibregl.Map({ locale: mapTexts(),
     container: mapEl.value,
     style: buildRasterStyle(provider === 'terrain' ? 'osm' : provider),
     center: [10.0, 51.0],
@@ -1625,7 +1628,7 @@ function createRiderEdgeEl(): HTMLElement {
   const el = document.createElement('div')
   el.className = 'map-rider-edge'
   el.style.cssText = 'position:absolute;transform:translate(-50%,-50%);z-index:6;cursor:pointer;will-change:left,top'
-  el.title = 'Rider is off-screen — click to recenter'
+  el.title = tr('map.riderOffScreenClickTo')
   const rot = document.createElement('div')
   rot.style.cssText = 'position:relative;width:22px;height:22px'
   rot.innerHTML =
@@ -1697,7 +1700,7 @@ function highlightEl(h: Highlight): HTMLElement {
   const ele = h.eleM != null ? ` · ${Math.round(h.eleM)} m` : ''
   const el = document.createElement('div')
   el.className = 'map-highlight'
-  el.title = `${h.name ?? (isPass ? 'Pass' : 'Peak')}${ele}`
+  el.title = `${h.name ?? (isPass ? tr('map.pass') : tr('common.peak'))}${ele}`
   const icon = document.createElement('span')
   icon.className = 'hl-icon'
   icon.style.background = color
@@ -1709,7 +1712,7 @@ function highlightEl(h: Highlight): HTMLElement {
   if (isPass || h.summited) {
     const label = document.createElement('span')
     label.className = 'hl-label'
-    label.textContent = h.name ?? (isPass ? 'Pass' : 'Peak')
+    label.textContent = h.name ?? (isPass ? tr('map.pass') : tr('common.peak'))
     el.appendChild(label)
   }
   return el
@@ -1977,7 +1980,7 @@ function flyToTrack(bounds: maplibregl.LngLatBounds, provider: string) {
     <!-- Rain: a little fun — animated downpour while replay passes a rain event. -->
     <Transition name="rain-fade">
       <div v-if="raining" class="map-rain-overlay" aria-hidden="true">
-        <span class="map-rain-badge">🌧️ Rain</span>
+        <span class="map-rain-badge">🌧️ {{ $t('map.rain') }}</span>
       </div>
     </Transition>
 
@@ -1990,7 +1993,7 @@ function flyToTrack(bounds: maplibregl.LngLatBounds, provider: string) {
       <svg class="animate-spin text-primary mb-2" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M21 12a9 9 0 1 1-6.219-8.56" />
       </svg>
-      <span class="text-xs font-medium text-muted-fg">Loading track…</span>
+      <span class="text-xs font-medium text-muted-fg">{{ $t('map.loadingTrack') }}</span>
     </div>
 
     <!-- Bottom-right floating buttons: 2D reset + center tour. The follow-
@@ -2000,13 +2003,13 @@ function flyToTrack(bounds: maplibregl.LngLatBounds, provider: string) {
       <button
         v-if="(props.tileProvider ?? 'osm') === 'terrain'"
         class="bg-background/90 backdrop-blur-sm border border-border rounded-md px-2.5 py-1 text-[11px] font-medium text-muted-fg hover:text-foreground shadow-sm transition-colors"
-        title="Reset to top-down view"
+        :title="$t('map.resetToTopDownView')"
         @click="reset2D()"
       >2D</button>
       <button
         v-if="hasTrackBounds"
         class="bg-background/90 backdrop-blur-sm border border-border rounded-md px-2.5 py-1 text-[11px] font-medium text-muted-fg hover:text-foreground shadow-sm transition-colors"
-        title="Center tour"
+        :title="$t('map.centerTour')"
         @click="centerTour()"
       >⊙</button>
     </div>
@@ -2020,10 +2023,10 @@ function flyToTrack(bounds: maplibregl.LngLatBounds, provider: string) {
     <div v-if="addChooser"
       class="absolute top-3 left-1/2 -translate-x-1/2 z-[1600] flex items-center gap-2
              bg-background/95 backdrop-blur-sm border border-border rounded-xl shadow-2xl px-3 py-2">
-      <span class="text-[11px] text-muted-fg">Add here:</span>
-      <button class="px-2.5 py-1 text-[11px] font-medium rounded border border-border hover:bg-muted/40" @click="chooseMarker">Marker</button>
-      <button class="px-2.5 py-1 text-[11px] font-semibold rounded bg-primary text-white hover:opacity-90" @click="placeEventAt">Event</button>
-      <button class="btn-icon" title="Cancel" @click="addChooser = null">✕</button>
+      <span class="text-[11px] text-muted-fg">{{ $t('common.addHere') }}</span>
+      <button class="px-2.5 py-1 text-[11px] font-medium rounded border border-border hover:bg-muted/40" @click="chooseMarker">{{ $t('common.marker') }}</button>
+      <button class="px-2.5 py-1 text-[11px] font-semibold rounded bg-primary text-white hover:opacity-90" @click="placeEventAt">{{ $t('common.event') }}</button>
+      <button class="btn-icon" :title="$t('common.cancel')" @click="addChooser = null">✕</button>
     </div>
 
     <!-- Ride-event editor — pin a typed event (rain, drink break, …) on this ride. -->
@@ -2039,7 +2042,7 @@ function flyToTrack(bounds: maplibregl.LngLatBounds, provider: string) {
         <img v-else :src="lightbox.url" :alt="lightbox.name" class="photo-popover__img" />
         <figcaption class="photo-popover__cap">{{ lightbox.name }}</figcaption>
       </figure>
-      <button class="photo-popover__close" title="Close (Esc)" @click="closePhoto">×</button>
+      <button class="photo-popover__close" :title="$t('common.closeEsc')" @click="closePhoto">×</button>
     </div>
   </div>
 </template>

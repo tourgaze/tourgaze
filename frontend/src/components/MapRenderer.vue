@@ -113,6 +113,6 @@ defineExpose({
        (track line, marker, camera). They consume the same prop contract as
        ActivityMap so swapping is a one-line change. -->
   <div v-else key="renderer-fallback" class="w-full h-full flex items-center justify-center text-sm text-muted-fg">
-    Renderer "{{ renderer }}" not available
+    {{ $t('map.rendererMissing', { name: renderer }) }}
   </div>
 </template>

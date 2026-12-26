@@ -4,6 +4,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { push } from 'notivue'
 import { getDiskUsage, purgeCache, getSettings, saveSetting, openRepositoryFolder, checkIntegrity, exportMetadata, purgeOrphans, type IntegrityReport } from '@/api/client'
 import { FolderOpen, ShieldCheck } from '@lucide/vue'
+import { tr } from '@/i18n'
+import RichText from '@/components/RichText.vue'
+import { fmtNum } from '@/lib/format'
 
 const qc = useQueryClient()
 const { data: disk, refetch } = useQuery({ queryKey: ['disk'], queryFn: getDiskUsage })
@@ -17,7 +20,7 @@ watch(settings, (list) => {
 const reduceMut = useMutation({
   mutationFn: (on: boolean) => saveSetting('media.reduceImages', on ? 'true' : 'false'),
   onSuccess: () => { qc.invalidateQueries({ queryKey: ['settings'] }) },
-  onError: () => push.error('Could not save setting'),
+  onError: () => push.error(tr('settings.storage.couldNotSaveSetting')),
 })
 function toggleReduce() {
   reduceImages.value = !reduceImages.value
@@ -31,15 +34,15 @@ const adminUnsupported = computed(() =>
 const purgeMut = useMutation({
   mutationFn: purgeCache,
   onSuccess: (r) => {
-    push.success({ title: 'Cache purged', message: `${r.deleted} file${r.deleted !== 1 ? 's' : ''} removed` })
+    push.success({ title: tr('settings.storage.cachePurged'), message: tr('settings.storage.filesRemoved', {}, r.deleted) })
     refetch()
   },
   onError: (e: any) => {
     if (String(e?.message ?? '').includes('ADMIN_ENDPOINT_UNSUPPORTED')) {
-      push.warning({ title: 'Unavailable on current backend' })
+      push.warning({ title: tr('settings.storage.unavailableOnCurrentBackend') })
       return
     }
-    push.error('Failed to purge cache')
+    push.error(tr('settings.storage.failedToPurgeCache'))
   },
 })
 
@@ -48,8 +51,8 @@ const purgeMut = useMutation({
 // reconcile (e.g. after editing files outside the app).
 const exportMetaMut = useMutation({
   mutationFn: exportMetadata,
-  onSuccess: (r) => push.success({ title: 'Metadata backed up', message: `${r.written} ride sidecar${r.written !== 1 ? 's' : ''} + rider/gear written` }),
-  onError: () => push.error('Metadata backup failed'),
+  onSuccess: (r) => push.success({ title: tr('settings.storage.metadataBackedUp'), message: tr('settings.storage.sidecarsWritten', {}, r.written) }),
+  onError: () => push.error(tr('settings.storage.metadataBackupFailed')),
 })
 
 // Download a ZIP recreating every ride's original dropped file (name + content)
@@ -74,38 +77,38 @@ const integrityMut = useMutation({
   onSuccess: (r) => {
     integrity.value = r
     const issues = (r.missing?.length ?? 0) + (r.corrupt?.length ?? 0) + (r.orphanFolders?.length ?? 0)
-    if (issues === 0) push.success({ title: 'All good', message: `${r.totalActivities ?? 0} rides, no problems` })
-    else push.warning({ title: `${issues} issue${issues !== 1 ? 's' : ''} found`, message: 'See the report below' })
+    if (issues === 0) push.success({ title: tr('settings.storage.allGood'), message: tr('settings.storage.noProblems', {}, r.totalActivities ?? 0) })
+    else push.warning({ title: tr('settings.storage.issuesFound', {}, issues), message: tr('settings.storage.seeReportBelow') })
   },
-  onError: () => push.error('Integrity check failed'),
+  onError: () => push.error(tr('settings.storage.integrityCheckFailed')),
 })
 
 // Remove orphan store/<id> folders (leftovers with no matching ride).
 const purgeOrphansMut = useMutation({
   mutationFn: purgeOrphans,
   onSuccess: (r) => {
-    const mb = (r.bytesFreed / (1024 * 1024)).toFixed(1)
-    push.success({ title: `Removed ${r.removed} orphan folder${r.removed !== 1 ? 's' : ''}`, message: `${mb} MB freed` })
+    const mb = fmtNum(r.bytesFreed / (1024 * 1024), 1)
+    push.success({ title: tr('settings.storage.orphansRemoved', {}, r.removed), message: tr('settings.storage.freed', { size: `${mb} MB` }) })
     integrityMut.mutate() // refresh the report
     refetch()
   },
-  onError: () => push.error('Could not remove orphan folders'),
+  onError: () => push.error(tr('settings.storage.couldNotRemoveOrphanFolders')),
 })
 
 // Open the repository folder in the OS file manager (server-side; only works when
 // the app runs on your own machine, not a remote/container backend).
 const openFolderMut = useMutation({
   mutationFn: openRepositoryFolder,
-  onSuccess: (r) => push.success({ title: 'Opening folder', message: r.path }),
-  onError: (e: any) => push.warning({ title: "Couldn't open folder", message: String(e?.message ?? '') }),
+  onSuccess: (r) => push.success({ title: tr('settings.storage.openingFolder'), message: r.path }),
+  onError: (e: any) => push.warning({ title: tr('settings.storage.couldntOpenFolder'), message: String(e?.message ?? '') }),
 })
 
 function fmtBytes(b: number | undefined): string {
   if (b == null) return '—'
   if (b < 1024) return `${b} B`
-  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`
-  if (b < 1024 * 1024 * 1024) return `${(b / 1024 / 1024).toFixed(1)} MB`
-  return `${(b / 1024 / 1024 / 1024).toFixed(2)} GB`
+  if (b < 1024 * 1024) return `${fmtNum(b / 1024, 1)} KB`
+  if (b < 1024 * 1024 * 1024) return `${fmtNum(b / 1024 / 1024, 1)} MB`
+  return `${fmtNum(b / 1024 / 1024 / 1024, 2)} GB`
 }
 </script>
 
@@ -114,48 +117,46 @@ function fmtBytes(b: number | undefined): string {
     <div class="p-4 rounded border border-border bg-muted/10 space-y-3">
       <div class="flex items-start justify-between gap-3">
         <div>
-          <p class="text-sm font-medium">Repository folder</p>
+          <p class="text-sm font-medium">{{ $t('settings.storage.repositoryFolder') }}</p>
           <p class="text-[11px] text-muted-fg mt-0.5">
-            Your precious, cloud-syncable library (<code>store/</code> + <code>db-backup/</code>).
-            Opens in your file manager — only works when the app runs on this machine.
+            <RichText :text="$t('settings.storage.repositoryHint')" />
           </p>
         </div>
         <button class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded border border-border hover:border-primary hover:text-primary transition-colors shrink-0 disabled:opacity-50"
           :disabled="openFolderMut.isPending.value" @click="openFolderMut.mutate()">
-          <FolderOpen :size="14" /> Open folder
+          <FolderOpen :size="14" /> {{ $t('settings.storage.openFolder') }}
         </button>
       </div>
       <!-- Where the library actually lives on disk (resolved server-side). Handy
            when the app runs headless/in a container and "Open folder" is a no-op. -->
       <dl v-if="disk?.repositoryDir" class="text-[11px] space-y-1.5 border-t border-border pt-3">
         <div>
-          <dt class="text-muted-fg">Repository root</dt>
+          <dt class="text-muted-fg">{{ $t('settings.storage.repositoryRoot') }}</dt>
           <dd class="font-mono text-foreground break-all select-all">{{ disk.repositoryDir }}</dd>
         </div>
         <div v-if="disk?.libraryFile">
-          <dt class="text-muted-fg">User information (profile + gear)</dt>
+          <dt class="text-muted-fg">{{ $t('settings.storage.userInformationProfileGear') }}</dt>
           <dd class="font-mono text-foreground break-all select-all">{{ disk.libraryFile }}</dd>
         </div>
       </dl>
     </div>
 
     <div class="grid grid-cols-2 gap-2 text-sm p-4 rounded border border-border bg-muted/10">
-      <div class="text-muted-fg">FIT files (store)</div>
+      <div class="text-muted-fg">{{ $t('settings.storage.fitFilesStore') }}</div>
       <div class="font-mono text-right">{{ fmtBytes(disk?.storeBytes) }}</div>
-      <div class="text-muted-fg">Track cache</div>
+      <div class="text-muted-fg">{{ $t('settings.storage.trackCache') }}</div>
       <div class="font-mono text-right">{{ fmtBytes(disk?.cacheBytes) }}</div>
-      <div class="text-muted-fg">Tile cache</div>
+      <div class="text-muted-fg">{{ $t('settings.storage.tileCache') }}</div>
       <div class="font-mono text-right">{{ fmtBytes(disk?.tilesBytes) }}</div>
-      <div class="text-foreground font-medium border-t border-border pt-2 mt-1 col-span-1">Total</div>
+      <div class="text-foreground font-medium border-t border-border pt-2 mt-1 col-span-1">{{ $t('common.total') }}</div>
       <div class="font-mono text-right font-medium border-t border-border pt-2 mt-1">{{ fmtBytes(disk?.totalBytes) }}</div>
     </div>
 
     <div class="flex items-start justify-between gap-3 p-4 rounded border border-border bg-muted/10">
       <div>
-        <p class="text-sm font-medium">Reduce uploaded images</p>
+        <p class="text-sm font-medium">{{ $t('settings.storage.reduceUploadedImages') }}</p>
         <p class="text-[11px] text-muted-fg mt-0.5">
-          Downscale large photos to ~2048&nbsp;px on upload (no need to keep full 5k originals).
-          Videos and small images are stored untouched.
+          {{ $t('settings.storage.downscaleLargePhotosTo2048') }}
         </p>
       </div>
       <button type="button" role="switch" :aria-checked="reduceImages"
@@ -169,52 +170,46 @@ function fmtBytes(b: number | undefined): string {
 
     <div class="flex items-start justify-between gap-3 p-4 rounded border border-border bg-muted/10">
       <div>
-        <p class="text-sm font-medium">Purge track cache</p>
+        <p class="text-sm font-medium">{{ $t('settings.storage.purgeTrackCache') }}</p>
         <p class="text-[11px] text-muted-fg mt-0.5">
           {{ adminUnsupported
-            ? 'Not available on current backend build. Update/restart backend to enable this action.'
-            : 'Deletes cached JSON files. They are rebuilt automatically on next view.' }}
+            ? $t('settings.storage.notAvailableOnCurrentBackend')
+            : $t('settings.storage.deletesCachedJsonFilesThey') }}
         </p>
       </div>
       <button class="px-3 py-1.5 text-sm font-medium rounded border border-red-300 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors disabled:opacity-50"
         :disabled="purgeMut.isPending.value || adminUnsupported" @click="purgeMut.mutate()">
-        {{ purgeMut.isPending.value ? 'Purging…' : 'Purge' }}
+        {{ purgeMut.isPending.value ? $t('settings.storage.purging') : $t('settings.storage.purge') }}
       </button>
     </div>
 
     <div class="flex items-start justify-between gap-3 p-4 rounded border border-border bg-muted/10">
       <div>
-        <p class="text-sm font-medium">Back up metadata now</p>
+        <p class="text-sm font-medium">{{ $t('settings.storage.backUpMetadataNow') }}</p>
         <p class="text-[11px] text-muted-fg mt-0.5">
-          Writes a fresh <code>.metadata.json</code> sidecar for every ride plus a
-          <code>library.metadata.json</code> (your profile + gear) into
-          <code>store/</code>. These are kept current automatically on every change —
-          use this for an on-demand full snapshot (e.g. after editing files outside
-          the app). The whole library can be rebuilt from these sidecars.
+          <RichText :text="$t('settings.storage.metadataHint')" />
         </p>
       </div>
       <button class="px-3 py-1.5 text-sm font-medium rounded border border-border hover:border-primary hover:text-primary transition-colors shrink-0 disabled:opacity-50"
         :disabled="exportMetaMut.isPending.value" @click="exportMetaMut.mutate()">
-        {{ exportMetaMut.isPending.value ? 'Backing up…' : 'Back up now' }}
+        {{ exportMetaMut.isPending.value ? $t('settings.storage.backingUp') : $t('settings.storage.backUpNow') }}
       </button>
     </div>
 
     <div class="flex items-start justify-between gap-3 p-4 rounded border border-border bg-muted/10">
       <div>
-        <p class="text-sm font-medium">Export all rides (ZIP)</p>
+        <p class="text-sm font-medium">{{ $t('settings.storage.exportAllRidesZip') }}</p>
         <p class="text-[11px] text-muted-fg mt-0.5">
-          Recreates each ride's original file (name + content) plus a
-          <code>.metadata.json</code> sidecar. A plaintext backup you can re-import
-          by dropping into the inbox — handy if storage encryption is on.
+          <RichText :text="$t('settings.storage.exportHint')" />
         </p>
         <label class="flex items-center gap-1.5 mt-1.5 text-[11px] text-muted-fg cursor-pointer select-none">
           <input type="checkbox" v-model="exportMedia" class="accent-primary" />
-          Include media (photos &amp; videos), decrypted, under each ride's <code>_media/</code> folder
+          <RichText :text="$t('settings.storage.includeMedia')" />
         </label>
       </div>
       <button class="px-3 py-1.5 text-sm font-medium rounded border border-border hover:border-primary hover:text-primary transition-colors shrink-0"
         @click="exportRides">
-        Download
+        {{ $t('settings.storage.download') }}
       </button>
     </div>
 
@@ -222,36 +217,34 @@ function fmtBytes(b: number | undefined): string {
     <div class="p-4 rounded border border-border bg-muted/10 space-y-2">
       <div class="flex items-start justify-between gap-3">
         <div>
-          <p class="text-sm font-medium flex items-center gap-1.5"><ShieldCheck :size="14" /> Check integrity</p>
+          <p class="text-sm font-medium flex items-center gap-1.5"><ShieldCheck :size="14" /> {{ $t('settings.storage.checkIntegrity') }}</p>
           <p class="text-[11px] text-muted-fg mt-0.5">
-            Verifies every ride's file is present and its content still matches the
-            recorded hash (catches bit-rot / cloud-sync damage), and finds orphaned
-            <code>store/&lt;id&gt;/</code> folders. Read-only — nothing is changed.
+            <RichText :text="$t('settings.storage.integrityHint')" />
           </p>
         </div>
         <button class="px-3 py-1.5 text-sm font-medium rounded border border-border hover:border-primary hover:text-primary transition-colors shrink-0 disabled:opacity-50"
           :disabled="integrityMut.isPending.value" @click="integrityMut.mutate()">
-          {{ integrityMut.isPending.value ? 'Checking…' : 'Run check' }}
+          {{ integrityMut.isPending.value ? $t('settings.storage.checking') : $t('settings.storage.runCheck') }}
         </button>
       </div>
       <div v-if="rep" class="text-[11px]">
         <div class="flex flex-wrap gap-x-4 gap-y-1 font-mono">
-          <span>{{ rep.total }} rides</span>
-          <span :class="rep.missing.length ? 'text-red-600' : 'text-muted-fg'">{{ rep.missing.length }} missing</span>
-          <span :class="rep.corrupt.length ? 'text-red-600' : 'text-muted-fg'">{{ rep.corrupt.length }} corrupt</span>
-          <span :class="rep.orphans.length ? 'text-amber-600' : 'text-muted-fg'">{{ rep.orphans.length }} orphan folders</span>
+          <span>{{ $t('common.rides', rep.total ?? 0) }}</span>
+          <span :class="rep.missing.length ? 'text-red-600' : 'text-muted-fg'">{{ $t('settings.storage.missing', { n: rep.missing.length }) }}</span>
+          <span :class="rep.corrupt.length ? 'text-red-600' : 'text-muted-fg'">{{ $t('settings.storage.corrupt', { n: rep.corrupt.length }) }}</span>
+          <span :class="rep.orphans.length ? 'text-amber-600' : 'text-muted-fg'">{{ $t('settings.storage.orphans', rep.orphans.length) }}</span>
         </div>
         <ul v-if="rep.missing.length || rep.corrupt.length || rep.orphans.length"
           class="mt-1.5 space-y-0.5 text-muted-fg max-h-40 overflow-y-auto">
-          <li v-for="m in rep.missing" :key="'m' + m.id" class="text-red-600">⚠ missing file — {{ m.name || m.id }}</li>
-          <li v-for="c in rep.corrupt" :key="'c' + c.id" class="text-red-600">⚠ content changed — {{ c.name || c.id }}</li>
-          <li v-for="o in rep.orphans" :key="'o' + o" class="text-amber-600">⌁ orphan folder — {{ o }}</li>
+          <li v-for="m in rep.missing" :key="'m' + m.id" class="text-red-600">⚠ {{ $t('settings.storage.missingFile') }} — {{ m.name || m.id }}</li>
+          <li v-for="c in rep.corrupt" :key="'c' + c.id" class="text-red-600">⚠ {{ $t('settings.storage.contentChanged') }} — {{ c.name || c.id }}</li>
+          <li v-for="o in rep.orphans" :key="'o' + o" class="text-amber-600">⌁ {{ $t('settings.storage.orphanFolder') }} — {{ o }}</li>
         </ul>
-        <p v-else class="mt-1 text-emerald-600">✓ everything in sync</p>
+        <p v-else class="mt-1 text-emerald-600">✓ {{ $t('settings.storage.inSync') }}</p>
         <button v-if="rep.orphans.length"
           class="mt-2 px-3 py-1.5 text-sm font-medium rounded border border-amber-400 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-colors disabled:opacity-50"
           :disabled="purgeOrphansMut.isPending.value" @click="purgeOrphansMut.mutate()">
-          {{ purgeOrphansMut.isPending.value ? 'Removing…' : `Remove ${rep.orphans.length} orphan folder${rep.orphans.length !== 1 ? 's' : ''}` }}
+          {{ purgeOrphansMut.isPending.value ? $t('common.removing') : $t('settings.storage.removeOrphans', rep.orphans.length) }}
         </button>
       </div>
     </div>

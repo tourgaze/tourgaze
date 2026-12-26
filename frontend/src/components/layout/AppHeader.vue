@@ -13,6 +13,9 @@ import { getActivities, getTags, type ActivitySummary, type Tag } from '@/api/cl
 import UserSwitchDialog from '@/components/UserSwitchDialog.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import GoatLogo from '@/components/GoatLogo.vue'
+import { fmtNum } from '@/lib/format'
+import { sportName } from '@/lib/builtinNames'
+import { tr } from '@/i18n'
 
 defineProps<{ dark: boolean }>()
 defineEmits<{ toggleDark: [] }>()
@@ -34,9 +37,9 @@ function runSave() {
   const saver = currentSaver.value
   if (saver) {
     saver.fn()
-    push.success({ title: 'Layout saved', message: `${saver.label} pane sizes, filters and section remembered.` })
+    push.success({ title: tr('header.layoutSaved'), message: tr('header.layoutRemembered', { view: saver.label }) })
   } else {
-    push.success({ title: 'Layout saved', message: 'This view has no extra layout to store — pane changes here save automatically.' })
+    push.success({ title: tr('header.layoutSaved'), message: tr('header.viewHasNoExtraLayout') })
   }
 }
 const restoreConfirmOpen = ref(false)
@@ -44,7 +47,7 @@ function runRestore() { restoreConfirmOpen.value = true }
 function restoreConfirmed() {
   restoreConfirmOpen.value = false
   resetAllLayouts()
-  push.info({ title: 'Layout reset', message: 'Reload to apply.' })
+  push.info({ title: tr('header.layoutReset'), message: tr('header.reloadToApply') })
 }
 
 // ── Global search ──────────────────────────────────────────────────────────
@@ -170,7 +173,7 @@ function signOut() {
           ref="searchInput"
           v-model="searchTerm"
           type="text"
-          placeholder="Search tours, places, tags…"
+          :placeholder="$t('header.searchToursPlacesTags')"
           class="w-full bg-muted/30 border border-transparent focus:border-primary focus:bg-background rounded-md pl-7 pr-3 py-1 text-xs outline-none transition-colors"
           @focus="searchOpen = true"
           @keydown="onSearchKey"
@@ -198,13 +201,13 @@ function signOut() {
               <div class="truncate font-medium text-foreground">{{ hit.activity.name ?? hit.matched }}</div>
               <div class="text-[10px] text-muted-fg flex gap-1.5 truncate">
                 <span v-if="hit.activity.startLocation">{{ hit.activity.startLocation }}</span>
-                <span v-if="hit.activity.activityType">· {{ hit.activity.activityType }}</span>
-                <span v-if="hit.activity.distanceKm">· {{ hit.activity.distanceKm.toFixed(1) }} km</span>
+                <span v-if="hit.activity.activityType">· {{ sportName({ key: hit.activity.activityType }) }}</span>
+                <span v-if="hit.activity.distanceKm">· {{ fmtNum(hit.activity.distanceKm, 1) }} km</span>
               </div>
             </template>
             <template v-else>
               <div class="truncate font-medium text-foreground">{{ hit.tag.name }}</div>
-              <div class="text-[10px] text-muted-fg">tag · {{ hit.activityCount }} ride{{ hit.activityCount === 1 ? '' : 's' }}</div>
+              <div class="text-[10px] text-muted-fg">{{ $t('header.tagHit', hit.activityCount ?? 0) }}</div>
             </template>
           </div>
         </button>
@@ -212,7 +215,7 @@ function signOut() {
       <div v-else-if="searchOpen && searchTermDebounced.trim().length >= 2 && !searchResults.length"
         key="search-empty"
         class="absolute top-full left-0 right-0 mt-1 rounded-md border border-border bg-background shadow-lg z-[2000] py-3 px-3 text-[11px] text-muted-fg text-center">
-        No matches for &ldquo;{{ searchTermDebounced }}&rdquo;
+        {{ $t('header.noMatches', { text: searchTermDebounced }) }}
       </div>
     </div>
 
@@ -226,20 +229,20 @@ function signOut() {
       <button
         class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-muted-fg hover:text-foreground hover:bg-muted/40 transition-colors border-r border-border"
         :title="currentSaver
-          ? `Save ${currentSaver.label} layout (pane sizes, filters, current section)`
-          : 'Save the current layout'"
+          ? $t('header.saveLayoutOf', { view: currentSaver.label })
+          : $t('header.saveCurrentLayout')"
         @click="runSave"
       >
         <Save :size="13" />
-        <span class="hidden md:inline">Save</span>
+        <span class="hidden md:inline">{{ $t('common.save') }}</span>
       </button>
       <button
         class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-muted-fg hover:text-amber-500 hover:bg-amber-500/10 transition-colors"
-        title="Reset all layout state (pane sizes, sidebar widths, view sections) to defaults. Reload required."
+        :title="$t('header.resetAllLayoutStatePane')"
         @click="runRestore"
       >
         <RotateCcw :size="13" />
-        <span class="hidden md:inline">Restore</span>
+        <span class="hidden md:inline">{{ $t('header.restore') }}</span>
       </button>
     </div>
 
@@ -261,24 +264,24 @@ function signOut() {
         @click.stop
       >
         <div class="px-3 py-2 text-[10px] text-muted-fg border-b border-border uppercase tracking-wide">
-          Signed in as <span class="text-foreground font-medium normal-case">{{ user.username }}</span>
+          {{ $t('header.signedInAs') }} <span class="text-foreground font-medium normal-case">{{ user.username }}</span>
         </div>
         <button class="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-muted/50" @click="openSwitch">
-          <UsersIcon :size="14" /> <span>Switch rider…</span>
+          <UsersIcon :size="14" /> <span>{{ $t('header.switchRider') }}</span>
         </button>
         <button class="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-muted/50" @click="editProfile">
-          <UserCog :size="14" /> <span>View profile</span>
+          <UserCog :size="14" /> <span>{{ $t('header.viewProfile') }}</span>
         </button>
         <div class="border-t border-border my-1" />
         <button class="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-muted/50 text-muted-fg" @click="signOut">
-          <LogOut :size="14" /> <span>Sign out</span>
+          <LogOut :size="14" /> <span>{{ $t('header.signOut') }}</span>
         </button>
       </div>
     </div>
 
     <button
       class="btn-icon"
-      :title="dark ? 'Switch to light mode' : 'Switch to dark mode'"
+      :title="dark ? $t('header.switchToLightMode') : $t('header.switchToDarkMode')"
       @click="$emit('toggleDark')"
     >
       <Moon v-if="!dark" :size="18" />
@@ -289,7 +292,7 @@ function signOut() {
 
   <UserSwitchDialog :open="switchOpen" @close="switchOpen = false" />
 
-  <ConfirmDialog :open="restoreConfirmOpen" title="Reset layout?"
-    message="Reset layout to defaults? This clears saved pane sizes, sidebar widths and view-specific state across all perspectives."
-    confirm-label="Reset layout" @confirm="restoreConfirmed" @cancel="restoreConfirmOpen = false" />
+  <ConfirmDialog :open="restoreConfirmOpen" :title="$t('header.resetLayoutQuestion')"
+    :message="$t('header.resetLayoutToDefaultsClears')"
+    :confirm-label="$t('header.resetLayout')" @confirm="restoreConfirmed" @cancel="restoreConfirmOpen = false" />
 </template>

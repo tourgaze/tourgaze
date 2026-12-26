@@ -5,6 +5,10 @@ All notable changes to TourGaze are documented here. Format loosely follows
 
 ## [Unreleased]
 
+### Added
+- **German interface** — TourGaze now follows the language of your browser, English or German; pick another one in Settings → Language ([#4](https://github.com/tourgaze/tourgaze/issues/4)). Numbers, dates, weather, the built-in sports and event types and the map buttons follow it too. Not translated yet: messages from the server and the names of the built-in base maps. The language of place names stays a setting of its own.
+- **Your language** — every language is one text file, without any programming; see [Translations](CONTRIBUTING.md#translations).
+
 ### Fixed
 - **Library export broke off** — if a ride existed as both `.fit` and `.gpx` under the same name, "Export" (Settings → Storage) stopped at the second one and left a damaged ZIP. Both now get their own name.
 

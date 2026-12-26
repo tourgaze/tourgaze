@@ -10,6 +10,9 @@ import { CanvasRenderer } from 'echarts/renderers'
 import { LineChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent } from 'echarts/components'
 import VChart from 'vue-echarts'
+import { chartInitOptions } from '@/lib/chartLocale'
+import { formatLocale, tr } from '@/i18n'
+import { fmtNum } from '@/lib/format'
 
 use([CanvasRenderer, LineChart, GridComponent, TooltipComponent])
 
@@ -49,7 +52,7 @@ const weightOption = computed(() => ({
     trigger: 'axis',
     formatter: (p: any) => {
       const it = p[0]
-      return `${new Date(it.value[0]).toLocaleDateString()}<br/><b>${it.value[1]} kg</b>`
+      return `${new Date(it.value[0]).toLocaleDateString(formatLocale)}<br/><b>${fmtNum(it.value[1])} kg</b>`
     },
     backgroundColor: 'rgba(255,255,255,0.96)', borderColor: '#e5e7eb',
     textStyle: { color: '#374151', fontSize: 11 },
@@ -96,8 +99,8 @@ const ageYears = computed(() => {
 
 // Which formula are we showing? Mirrors the priority order in useHrZones.
 const formulaLabel = computed(() => {
-  if (!profile.value.dateOfBirth) return 'fallback (no DOB)'
-  if (profile.value.gender === 'female') return 'Gulati (female)'
+  if (!profile.value.dateOfBirth) return tr('settings.profile.fallbackNoDateOfBirth')
+  if (profile.value.gender === 'female') return tr('settings.profile.gulatiFemale')
   return 'Tanaka'
 })
 
@@ -116,9 +119,9 @@ const saveMut = useMutation({
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: ['users'] })
     dirty.value = false
-    push.success({ title: 'Profile saved' })
+    push.success({ title: tr('settings.profile.profileSaved') })
   },
-  onError: () => push.error('Could not save profile'),
+  onError: () => push.error(tr('settings.profile.couldNotSaveProfile')),
 })
 
 function fmtZoneRange(lo: number, hi: number) {
@@ -128,17 +131,17 @@ function fmtZoneRange(lo: number, hi: number) {
 
 <template>
   <div v-if="profile.id" class="w-full space-y-4">
-    <p class="text-xs text-muted-fg">Your rider profile drives HR-zone calculations and per-activity stats.</p>
+    <p class="text-xs text-muted-fg">{{ $t('settings.profile.riderProfileDrivesHrZone') }}</p>
 
     <!-- ── Master data ────────────────────────────────────────────────────── -->
     <div class="grid grid-cols-2 gap-3">
       <label class="block text-sm">
-        <span class="text-xs font-medium text-muted-fg">Display name</span>
+        <span class="text-xs font-medium text-muted-fg">{{ $t('common.displayName') }}</span>
         <input v-model="profile.displayName" @input="markDirty"
           class="mt-1 block w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm focus:border-primary focus:outline-none" />
       </label>
       <label class="block text-sm">
-        <span class="text-xs font-medium text-muted-fg">Date of birth</span>
+        <span class="text-xs font-medium text-muted-fg">{{ $t('common.dateOfBirth') }}</span>
         <input v-model="profile.dateOfBirth" type="date" @input="markDirty"
           class="mt-1 block w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm focus:border-primary focus:outline-none" />
       </label>
@@ -146,28 +149,28 @@ function fmtZoneRange(lo: number, hi: number) {
 
     <div class="grid grid-cols-3 gap-3">
       <label class="block text-sm">
-        <span class="text-xs font-medium text-muted-fg">Gender</span>
+        <span class="text-xs font-medium text-muted-fg">{{ $t('common.gender') }}</span>
         <select v-model="profile.gender" @change="markDirty"
           class="mt-1 block w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm">
           <option :value="null">—</option>
-          <option value="male">Male</option>
-          <option value="female">Female</option>
-          <option value="other">Other</option>
+          <option value="male">{{ $t('common.male') }}</option>
+          <option value="female">{{ $t('common.female') }}</option>
+          <option value="other">{{ $t('common.otherGender') }}</option>
         </select>
       </label>
       <label class="block text-sm">
-        <span class="text-xs font-medium text-muted-fg">Height (cm)</span>
+        <span class="text-xs font-medium text-muted-fg">{{ $t('common.heightCm') }}</span>
         <input v-model.number="profile.heightCm" type="number" min="50" max="250" @input="markDirty"
           class="mt-1 block w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm focus:border-primary focus:outline-none" />
       </label>
       <label class="block text-sm">
-        <span class="text-xs font-medium text-muted-fg">Weight (kg)</span>
+        <span class="text-xs font-medium text-muted-fg">{{ $t('common.weightKg') }}</span>
         <input v-model.number="profile.weightKg" type="number" step="0.1" min="20" max="300" @input="markDirty"
           class="mt-1 block w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm focus:border-primary focus:outline-none" />
       </label>
       <label class="block text-sm">
-        <span class="text-xs font-medium text-muted-fg" title="Functional Threshold Power — your ~1-hour sustainable power. Anchors power zones, TSS and power-to-weight.">FTP (W)</span>
-        <input v-model.number="profile.ftpW" type="number" min="50" max="600" placeholder="threshold power" @input="markDirty"
+        <span class="text-xs font-medium text-muted-fg" :title="$t('settings.profile.functionalThresholdPower1Hour')">{{ $t('settings.profile.ftpW') }}</span>
+        <input v-model.number="profile.ftpW" type="number" min="50" max="600" :placeholder="$t('settings.profile.thresholdPower')" @input="markDirty"
           class="mt-1 block w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm focus:border-primary focus:outline-none" />
       </label>
     </div>
@@ -176,14 +179,14 @@ function fmtZoneRange(lo: number, hi: number) {
     <div class="border-t border-border pt-3">
       <div class="text-[11px] text-muted-fg flex items-center gap-1 mb-1.5">
         <Scale :size="11" class="text-emerald-500" />
-        <span class="font-medium text-foreground">Body-weight trend</span>
-        <span class="opacity-70">· from each ride's recorded weight</span>
+        <span class="font-medium text-foreground">{{ $t('settings.profile.bodyWeightTrend') }}</span>
+        <span class="opacity-70">· {{ $t('settings.profile.fromEachRidesRecordedWeight') }}</span>
       </div>
       <div v-if="weightPoints.length >= 2" class="h-32 w-full">
-        <VChart class="w-full h-full" :option="weightOption" :autoresize="true" />
+        <VChart :init-options="chartInitOptions" class="w-full h-full" :option="weightOption" :autoresize="true" />
       </div>
       <div v-else class="text-[11px] text-muted-fg opacity-70 py-2">
-        Not enough data yet — weight is recorded per ride, so the trend fills in as you import.
+        {{ $t('settings.profile.notEnoughDataYetWeight') }}
       </div>
     </div>
 
@@ -191,56 +194,56 @@ function fmtZoneRange(lo: number, hi: number) {
     <div class="border-t border-border pt-3 space-y-3">
       <div class="text-[11px] text-muted-fg flex items-center gap-1">
         <Heart :size="11" class="text-red-500" />
-        <span class="font-medium text-foreground">Heart rate</span>
-        <span class="opacity-70">· auto-estimated from age + gender (Tanaka / Gulati). Override only if you have measured values.</span>
+        <span class="font-medium text-foreground">{{ $t('common.heartRate') }}</span>
+        <span class="opacity-70">· {{ $t('settings.profile.autoEstimatedFromAgeGender') }}</span>
       </div>
 
       <!-- Live-derived auto value, visible whether or not the user has overridden it. -->
       <div class="flex items-center gap-3 p-3 rounded border border-border bg-muted/10">
         <div class="flex-1">
-          <div class="text-[10px] text-muted-fg uppercase tracking-wide">Estimated max HR</div>
+          <div class="text-[10px] text-muted-fg uppercase tracking-wide">{{ $t('settings.profile.estimatedMaxHr') }}</div>
           <div class="text-lg font-semibold tabular-nums">
             {{ autoMaxHr }} <span class="text-xs font-normal text-muted-fg">bpm</span>
           </div>
           <div class="text-[10px] text-muted-fg">
-            {{ formulaLabel }}{{ ageYears != null ? ` · age ${ageYears}` : '' }}
+            {{ formulaLabel }}{{ ageYears != null ? ' · ' + $t('settings.profile.age', { years: ageYears }) : '' }}
           </div>
         </div>
         <div v-if="profile.maxHr != null" class="flex-1 border-l border-border pl-3">
-          <div class="text-[10px] text-muted-fg uppercase tracking-wide">Currently using</div>
+          <div class="text-[10px] text-muted-fg uppercase tracking-wide">{{ $t('settings.profile.currentlyUsing') }}</div>
           <div class="text-lg font-semibold tabular-nums" :class="isOverriding ? 'text-amber-500' : 'text-foreground'">
             {{ effectiveMaxHr }} <span class="text-xs font-normal text-muted-fg">bpm</span>
           </div>
           <div class="text-[10px]" :class="isOverriding ? 'text-amber-500' : 'text-muted-fg'">
-            {{ isOverriding ? 'your override' : 'matches estimate' }}
+            {{ isOverriding ? $t('settings.profile.override') : $t('settings.profile.matchesEstimate') }}
           </div>
         </div>
         <button v-if="profile.maxHr != null"
           class="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded border border-border text-muted-fg hover:text-foreground self-start"
-          title="Clear the override and use the auto-estimated value"
+          :title="$t('settings.profile.clearOverrideAndUseAuto')"
           @click="useAutoMaxHr">
-          <RefreshCw :size="11" /> Use auto
+          <RefreshCw :size="11" /> {{ $t('settings.profile.useAuto') }}
         </button>
       </div>
 
       <div class="grid grid-cols-2 gap-3">
         <label class="block text-sm">
-          <span class="text-xs font-medium text-muted-fg">Override max HR (bpm)</span>
+          <span class="text-xs font-medium text-muted-fg">{{ $t('settings.profile.overrideMaxHrBpm') }}</span>
           <input v-model.number="profile.maxHr" type="number" min="100" max="230" @input="markDirty"
-            :placeholder="`${autoMaxHr} (auto)`"
+            :placeholder="$t('settings.profile.autoValue', { value: autoMaxHr })"
             class="mt-1 block w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm focus:border-primary focus:outline-none" />
         </label>
         <label class="block text-sm">
-          <span class="text-xs font-medium text-muted-fg">Resting HR (bpm)</span>
+          <span class="text-xs font-medium text-muted-fg">{{ $t('settings.profile.restingHrBpm') }}</span>
           <input v-model.number="profile.restingHr" type="number" min="30" max="120" @input="markDirty"
-            placeholder="optional — unlocks Karvonen zones"
+            :placeholder="$t('settings.profile.optionalUnlocksKarvonenZones')"
             class="mt-1 block w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm focus:border-primary focus:outline-none" />
         </label>
       </div>
 
       <!-- Live zone preview, recomputed as master data changes -->
       <div>
-        <div class="text-[10px] text-muted-fg uppercase tracking-wide mb-1">Preview · 5 zones (live)</div>
+        <div class="text-[10px] text-muted-fg uppercase tracking-wide mb-1">{{ $t('settings.profile.preview5ZonesLive') }}</div>
         <div class="flex rounded overflow-hidden border border-border h-7 text-[10px]">
           <div v-for="z in previewZones" :key="z.index"
             class="flex-1 flex items-center justify-center text-white font-medium"
@@ -259,9 +262,9 @@ function fmtZoneRange(lo: number, hi: number) {
     <div class="flex justify-end">
       <button class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary text-primary-fg text-xs font-medium rounded hover:bg-primary/90 disabled:opacity-50"
         :disabled="!dirty || saveMut.isPending.value" @click="saveMut.mutate()">
-        <Save :size="12" /> {{ saveMut.isPending.value ? 'Saving…' : 'Save profile' }}
+        <Save :size="12" /> {{ saveMut.isPending.value ? $t('common.saving') : $t('settings.profile.saveProfile') }}
       </button>
     </div>
   </div>
-  <div v-else class="text-sm text-muted-fg opacity-70">Loading…</div>
+  <div v-else class="text-sm text-muted-fg opacity-70">{{ $t('common.loading') }}</div>
 </template>
