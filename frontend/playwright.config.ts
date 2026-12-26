@@ -5,7 +5,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  // Every browser draws the 3D map without a graphics card. With the default (half the CPUs)
+  // the machine is at 100 % and pages now and then need longer than the 5 s a check waits.
+  workers: process.env.CI ? 1 : 4,
   reporter: 'html',
   use: {
     baseURL: 'http://localhost:5173',

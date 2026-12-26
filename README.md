@@ -35,7 +35,7 @@ machine; your data never leaves it.
   [help translate](CONTRIBUTING.md#translations).
 - **Hierarchical tags** (a parent matches all descendants), drag-to-apply, recursive filtering
   — [how tags work](doc/tags.md).
-- **Gear** (bikes / shoes / …) with per-gear stats and bulk-assign across filtered rides.
+- **Gear** (bikes / shoes / …) with per-gear stats.
 - **Cinematic replay** — drone / helicopter / follow / top-down cameras
   (precomputed, buttery-smooth path; the drone steers by your general direction),
   with a rider marker, HR/slope-coloured track, photo fades — and a little
@@ -70,6 +70,20 @@ machine; your data never leaves it.
 - **Backup & recovery** — everything is local; per-ride `*.metadata.json` sidecars
   are written on every change, and a one-click ZIP export recreates the original
   dropped files.
+
+## User guide
+
+Short pages with examples, for users rather than developers:
+
+| Page | Answers |
+|---|---|
+| [Importing rides](doc/import.md) | How do rides get in? How does TourGaze guess my bike? |
+| [Searching your tours](doc/search.md) | All filters |
+| [Tags](doc/tags.md) | How do parent tags work? |
+| [Replay and ghost race](doc/replay.md) | Which camera for what? How do I race my former self? |
+| [Statistics](doc/statistics.md) | What do TRIMP, VAM or NP mean, and what is only an estimate? |
+| [Backup and encryption](doc/backup.md) | What do I have to back up, and how do I get it back? |
+| [Self-hosting](doc/self-hosting.md) | Docker, Helm, updates, a login in front, all settings |
 
 ## Download & run
 
@@ -137,10 +151,14 @@ docker run -d --name tourgaze -p 8085:8085 -v tourgaze-data:/data mschwehl/tourg
 ```
 
 That mounts a named `tourgaze-data` volume (swap for a bind mount
-`-v "$PWD/data:/data"` to keep the library host-visible). To encrypt the store
-at rest — so the volume can safely sync to a cloud folder — add
+`-v "$PWD/data:/data"` to keep the library host-visible; on Linux that folder must
+belong to user `100`, group `101`). Updates, backup and a login in front are explained in
+[Self-hosting](doc/self-hosting.md).
+
+To encrypt ride files and photos, add
 `-e TOURGAZE_STORE_CRYPTOR=AES-GCM -e TOURGAZE_STORE_PASSWORD=… -e TOURGAZE_STORE_SALT=…`;
-**lose the password or salt and the data is unrecoverable.**
+**lose the password or salt and the data is unrecoverable.** Titles, places and the
+database backups stay readable, see [what encryption covers](doc/backup.md#encryption).
 
 **Behind a reverse proxy under your own domain**, tell TourGaze its public
 address with `-e TOURGAZE_ALLOWED_ORIGINS=https://tourgaze.example.com`
@@ -170,8 +188,8 @@ helm install tourgaze ./helm/tourgaze \
 ```
 
 Single replica only — the H2 file DB isn't horizontally scalable. The default
-ingress allows 100 MB uploads (FIT/GPX/KMZ + photos). See
-[README-dev.md](README-dev.md#docker--helm) for the full knobs.
+ingress allows 100 MB uploads (FIT/GPX/KMZ + photos). A complete example is in
+[Self-hosting](doc/self-hosting.md#kubernetes-with-helm).
 
 ## Data & privacy
 
@@ -180,16 +198,17 @@ Everything lives under `~/.tourgaze/` (override with `TOURGAZE_DATA_DIR`):
 ```
 ~/.tourgaze/
   repository/   the precious, cloud-syncable library — the only folder worth backing up
-    store/      original ride files + <name>_media/ photos + <name>.metadata.json sidecars
+    store/      one folder per ride: original file, media/ (photos), .metadata.json
     db-backup/  H2 snapshot zips, one per start + nightly (90 days, see below)
-  db/      H2 database (ride metadata, gear, tags, markers — rebuildable from the sidecars)
+  db/      H2 database (ride metadata, gear, tags, markers, settings — copied to db-backup/)
   cache/   derived track / chart JSON (regenerable)
   tiles/   cached map tiles (re-downloadable)
 ```
 
 Point `repository/` at a cloud-synced folder to back it up off-machine — set
 `TOURGAZE_REPOSITORY_DIR` (e.g. a Dropbox / Google Drive path); everything else
-stays local and rebuilds from the sidecars.
+stays local. [Backup and encryption](doc/backup.md) explains how to get it all back,
+and what a cloud provider could read.
 
 No accounts, no cloud, no telemetry. Map tiles are fetched once and cached locally.
 
@@ -235,8 +254,8 @@ database in place on purpose, delete `tourgaze.generation` and start again.
 > authentication (and TLS), and set `TOURGAZE_ALLOWED_ORIGINS` to your public URL
 > (see the Docker section). TourGaze refuses requests from other websites —
 > including DNS-rebinding tricks — so a page you visit can't read or change your
-> library through your browser. The library can be **encrypted at rest** (AES-GCM,
-> opt-in) so the store can safely sync to a cloud folder — see the Docker section.
+> library through your browser. A working example with a login:
+> [Self-hosting](doc/self-hosting.md#a-login-in-front).
 
 ## Tech stack
 

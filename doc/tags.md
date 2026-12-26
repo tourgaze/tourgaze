@@ -91,4 +91,4 @@ are affected. It cannot be undone, so to keep the tags below, give them another 
 
 ---
 
-[Searching your tours](search.md) · [Back to the README](../README.md)
+[All pages](README.md) · Next: [Replay and ghost race](replay.md)
