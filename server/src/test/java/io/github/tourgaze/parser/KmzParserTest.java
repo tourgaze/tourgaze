@@ -56,6 +56,20 @@ class KmzParserTest {
 	}
 
 	@Test
+	void addsUpASteadyClimbOfSmallSteps() {
+		StringBuilder coords = new StringBuilder();
+		for (int i = 0; i <= 200; i++)
+			coords.append("11.5,").append(47.5 + i * 0.0001).append(',').append(600 + i * 0.5).append(' ');
+		for (int i = 0; i <= 100; i++)
+			coords.append("11.5,").append(47.52 + i * 0.0001).append(',').append(700 - i * 0.5).append(' ');
+		var r = new KmzParser().parse(("<kml xmlns=\"http://www.opengis.net/kml/2.2\"><Document><Placemark><LineString>"
+				+ "<coordinates>" + coords + "</coordinates></LineString></Placemark></Document></kml>")
+				.getBytes(StandardCharsets.UTF_8));
+		assertThat(r.ascentM()).isBetween(95.0, 100.0);
+		assertThat(r.descentM()).isBetween(44.0, 50.0);
+	}
+
+	@Test
 	void parsesBareKmlLineStringFallback() {
 		String line = """
 				<?xml version="1.0"?>

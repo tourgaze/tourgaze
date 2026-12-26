@@ -13,7 +13,9 @@ import {
   getEventTypes, type RideEvent, type EventType,
 } from '@/api/client'
 import DynamicIcon from '@/components/DynamicIcon.vue'
-import { Trash2, Plus, MapPin, Pencil, Check } from 'lucide-vue-next'
+import { Trash2, Plus, MapPin, Pencil, Check } from '@lucide/vue'
+import { eventTypeName } from '@/lib/builtinNames'
+import { tr } from '@/i18n'
 
 const props = defineProps<{ activityId: string }>()
 // Emitted when the user clicks an event's location → parent flies the map there.
@@ -37,7 +39,7 @@ const typeByKey = computed(() => {
 })
 function typeMeta(key: string): { name: string; icon?: string; color?: string } {
   const t = typeByKey.value.get(key)
-  return { name: t?.name ?? key, icon: t?.icon, color: t?.color }
+  return { name: t ? eventTypeName(t) : key, icon: t?.icon, color: t?.color }
 }
 
 // ── Events (local editable copy; persist on each change) ─────────────────────
@@ -49,7 +51,7 @@ async function persistEvents() {
     await setActivityEvents(props.activityId, events.value)
     await qc.invalidateQueries({ queryKey: ['events', props.activityId] })
     await qc.invalidateQueries({ queryKey: ['activities'] })
-  } catch { push.error('Could not save events') }
+  } catch { push.error(tr('attributes.couldNotSaveEvents')) }
 }
 // Events are added on the ride map (so they get a location); here you edit the
 // type/label of existing ones (pencil → edit, check → save) or delete them.
@@ -85,7 +87,7 @@ async function setAttr(key: string, value: unknown) {
     await setActivityAttribute(props.activityId, key, value)
     await qc.invalidateQueries({ queryKey: ['attributes', props.activityId] })
     await qc.invalidateQueries({ queryKey: ['activities'] })
-  } catch { push.error('Could not save attribute') }
+  } catch { push.error(tr('attributes.couldNotSaveAttribute')) }
 }
 async function addAttr() {
   const k = newKey.value.trim()
@@ -99,8 +101,8 @@ async function addAttr() {
   <div class="space-y-4 text-[12px]">
     <!-- Events -->
     <section class="space-y-1.5">
-      <h3 class="text-[11px] font-semibold uppercase tracking-wide text-muted-fg">Events</h3>
-      <p v-if="!events.length" class="text-[11px] text-muted-fg">No events. Rain showers are detected on import; add more on the ride map (middle-click → Event) so they're placed at a spot.</p>
+      <h3 class="text-[11px] font-semibold uppercase tracking-wide text-muted-fg">{{ $t('common.events') }}</h3>
+      <p v-if="!events.length" class="text-[11px] text-muted-fg">{{ $t('attributes.noEventsRainShowersDetected') }}</p>
       <div v-for="(ev, i) in events" :key="i" class="flex items-center gap-1.5">
         <span class="inline-flex items-center justify-center w-6 h-6 rounded-full shrink-0 text-white"
           :style="{ background: typeMeta(ev.type ?? '').color || '#64748b' }">
@@ -113,9 +115,9 @@ async function addAttr() {
             class="shrink-0 w-32 px-1.5 py-1 rounded border border-border bg-background text-foreground focus:outline-none focus:border-primary">
             <option v-for="t in typeOptions(ev.type ?? '')" :key="t.key" :value="t.key">{{ t.name }}</option>
           </select>
-          <input v-model="ev.label" placeholder="Label…"
+          <input v-model="ev.label" :placeholder="$t('attributes.label')"
             class="flex-1 min-w-0 px-1.5 py-1 rounded border border-border bg-background text-foreground focus:outline-none focus:border-primary" />
-          <button class="btn-icon btn-icon-primary shrink-0" title="Done" @click="saveEdit"><Check :size="14" /></button>
+          <button class="btn-icon btn-icon-primary shrink-0" :title="$t('attributes.done')" @click="saveEdit"><Check :size="14" /></button>
         </template>
 
         <!-- Read mode: name + label, click the pin to fly there, pencil to edit. -->
@@ -123,18 +125,18 @@ async function addAttr() {
           <span class="shrink-0 w-32 truncate">{{ typeMeta(ev.type ?? '').name }}</span>
           <span class="flex-1 min-w-0 truncate text-muted-fg">{{ ev.label }}</span>
           <button v-if="ev.lat != null && ev.lon != null" class="btn-icon shrink-0"
-            :title="`Go to ${ev.lat?.toFixed(5)}, ${ev.lon?.toFixed(5)}`"
+            :title="$t('attributes.goTo', { place: ev.lat?.toFixed(5) + ', ' + ev.lon?.toFixed(5) })"
             @click="emit('jump', ev.lon!, ev.lat!)"><MapPin :size="13" /></button>
-          <button class="btn-icon btn-icon-primary shrink-0" title="Edit" @click="startEdit(i)"><Pencil :size="13" /></button>
+          <button class="btn-icon btn-icon-primary shrink-0" :title="$t('common.edit')" @click="startEdit(i)"><Pencil :size="13" /></button>
         </template>
 
-        <button class="btn-icon btn-icon-danger shrink-0" title="Delete event" @click="removeEvent(i)"><Trash2 :size="13" /></button>
+        <button class="btn-icon btn-icon-danger shrink-0" :title="$t('attributes.deleteEvent')" @click="removeEvent(i)"><Trash2 :size="13" /></button>
       </div>
     </section>
 
     <!-- Free-form custom attributes -->
     <section class="space-y-1.5">
-      <h3 class="text-[11px] font-semibold uppercase tracking-wide text-muted-fg">Custom Attributes</h3>
+      <h3 class="text-[11px] font-semibold uppercase tracking-wide text-muted-fg">{{ $t('attributes.customAttributes') }}</h3>
       <div v-for="[k, v] in attrRows" :key="k" class="flex items-center gap-1.5">
         <code class="shrink-0 w-28 truncate text-[11px] text-muted-fg" :title="k">{{ k }}</code>
 
@@ -142,22 +144,22 @@ async function addAttr() {
         <template v-if="editingKey === k">
           <input v-model="editValue"
             class="flex-1 min-w-0 px-1.5 py-1 rounded border border-border bg-background text-foreground focus:outline-none focus:border-primary" />
-          <button class="btn-icon btn-icon-primary shrink-0" title="Done" @click="saveEditAttr(k)"><Check :size="14" /></button>
+          <button class="btn-icon btn-icon-primary shrink-0" :title="$t('attributes.done')" @click="saveEditAttr(k)"><Check :size="14" /></button>
         </template>
 
         <!-- Read mode: value text, pencil to edit (editable scalars only). -->
         <template v-else>
           <span v-if="isEditable(v)" class="flex-1 min-w-0 truncate">{{ asText(v) }}</span>
           <code v-else class="flex-1 min-w-0 truncate text-[10px] text-muted-fg" :title="asText(v)">{{ asText(v) }}</code>
-          <button v-if="isEditable(v)" class="btn-icon btn-icon-primary shrink-0" title="Edit" @click="startEditAttr(k, v)"><Pencil :size="13" /></button>
+          <button v-if="isEditable(v)" class="btn-icon btn-icon-primary shrink-0" :title="$t('common.edit')" @click="startEditAttr(k, v)"><Pencil :size="13" /></button>
         </template>
 
-        <button class="btn-icon btn-icon-danger shrink-0" title="Remove" @click="setAttr(k, null)"><Trash2 :size="13" /></button>
+        <button class="btn-icon btn-icon-danger shrink-0" :title="$t('attributes.remove')" @click="setAttr(k, null)"><Trash2 :size="13" /></button>
       </div>
       <form class="flex items-center gap-1.5 pt-1" @submit.prevent="addAttr">
-        <input v-model="newKey" placeholder="key" class="w-28 px-1.5 py-1 rounded border border-border bg-background text-foreground focus:outline-none focus:border-primary" />
-        <input v-model="newValue" placeholder="value" class="flex-1 min-w-0 px-1.5 py-1 rounded border border-border bg-background text-foreground focus:outline-none focus:border-primary" />
-        <button type="submit" :disabled="!newKey.trim()" class="inline-flex items-center gap-1 px-2 py-1 text-[11px] rounded border border-border hover:bg-muted/40 disabled:opacity-50"><Plus :size="12" /> Add</button>
+        <input v-model="newKey" :placeholder="$t('attributes.key')" class="w-28 px-1.5 py-1 rounded border border-border bg-background text-foreground focus:outline-none focus:border-primary" />
+        <input v-model="newValue" :placeholder="$t('attributes.value')" class="flex-1 min-w-0 px-1.5 py-1 rounded border border-border bg-background text-foreground focus:outline-none focus:border-primary" />
+        <button type="submit" :disabled="!newKey.trim()" class="inline-flex items-center gap-1 px-2 py-1 text-[11px] rounded border border-border hover:bg-muted/40 disabled:opacity-50"><Plus :size="12" /> {{ $t('common.add') }}</button>
       </form>
     </section>
   </div>

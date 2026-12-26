@@ -4,12 +4,13 @@ const API = 'http://localhost:18085/api'
 
 test('ride metadata endpoint + recovery export zip', async ({ request }) => {
   const acts = await (await request.get(`${API}/activities`)).json()
-  test.skip(acts.length < 1, 'need an activity')
-  const a = acts[0]
+  test.skip(acts.length < 4, 'needs 4 activities')
+  // Every test that changes a ride uses its own one: they run in parallel.
+  const a = acts[3]
 
   // GET /activities/{id}/metadata returns the documented RideMetadata shape.
   const meta = await (await request.get(`${API}/activities/${a.id}/metadata`)).json()
-  expect(meta.schemaVersion).toBe(1)
+  expect(meta.schemaVersion).toBe(2)
   expect(meta.id).toBe(a.id)
   expect(meta.source?.sourceFilename).toBeTruthy()
   expect(Array.isArray(meta.tags)).toBeTruthy()

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { fmtDuration } from '@/lib/format'
+import { fmtDuration, fmtNum } from '@/lib/format'
 import { computed, nextTick, ref, watch } from 'vue'
 import { watchDebounced } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
@@ -19,7 +19,7 @@ import {
   PanelLeftClose, PanelLeftOpen, X, Pencil, Map as MapIcon, MapPin,
   Bookmark, Save, Trash2, RotateCcw, ImagePlus, Gauge,
   ChevronsUpDown, ChevronsDownUp, MoreVertical, ListTree,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import { weatherIcon, weatherColor } from '@/composables/weatherIcon'
 import { TOURS_LAYOUT_SLOT, VIEWER_LAYOUT_SLOT, autoLayoutRef, registerLayoutSaver, LayoutSlot } from '@/composables/useLayoutState'
 import { useTourSearch } from '@/composables/useTourSearch'
@@ -73,11 +73,11 @@ async function onActivityDrop(e: DragEvent, activity: ActivitySummary) {
     qc.invalidateQueries({ queryKey: ['activities'] })
     const tag = (tags.value ?? []).find(t => t.id === tagId)
     push.success({
-      title: 'Tag applied',
-      message: `${tag?.name ?? 'Tag'} → ${activity.name ?? 'tour'}`,
+      title: tr('tours.tagApplied'),
+      message: `${tag?.name ?? tr('tours.tag')} → ${activity.name ?? 'tour'}`,
     })
   } catch {
-    push.error('Could not apply tag')
+    push.error(tr('tours.couldNotApplyTag'))
   }
 }
 
@@ -147,6 +147,10 @@ function onKeydown(e: KeyboardEvent) {
 }
 
 import { onMounted, onUnmounted } from 'vue'
+import { gearTypeName, sportName } from '@/lib/builtinNames'
+import { formatLocale, tr } from '@/i18n'
+import { formatDate, monthNames as namesOfMonths } from '@/i18n/dates'
+import RichText from '@/components/RichText.vue'
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
@@ -172,10 +176,10 @@ let didAutoExpand = false // reset when grouping mode changes so the new tree op
 const groupTagId = autoLayoutRef<string>(TOURS_LAYOUT_SLOT, 'groupTagId', '')
 
 const groupPills: { value: GroupBy; label: string }[] = [
-  { value: 'year-month',    label: 'Year › Month' },
-  { value: 'year',          label: 'Year' },
-  { value: 'sport',         label: 'Sport' },
-  { value: 'tag-then-year', label: 'Tag › Year' },
+  { value: 'year-month',    label: tr('tours.yearMonth') },
+  { value: 'year',          label: tr('tours.year') },
+  { value: 'sport',         label: tr('common.sport') },
+  { value: 'tag-then-year', label: tr('tours.tagYear') },
 ]
 function selectPillMode(v: GroupBy) {
   groupBy.value = v
@@ -245,12 +249,12 @@ function saveLayout() {
     gearDockOpen: gearDockOpen.value,
     query: search.serialize(),
   })
-  push.success({ title: 'Tours layout saved', message: 'Pane size, search and grouping will be restored next time.' })
+  push.success({ title: tr('tours.toursLayoutSaved'), message: tr('tours.paneSizeSearchAndGrouping') })
 }
 
 // Promote saveLayout to the global header. Cleared automatically on unmount.
 let unregisterSaver: (() => void) | null = null
-onMounted(() => { unregisterSaver = registerLayoutSaver('Tours', saveLayout) })
+onMounted(() => { unregisterSaver = registerLayoutSaver(tr('common.tours'), saveLayout) })
 onUnmounted(() => { unregisterSaver?.(); unregisterSaver = null })
 
 // ── Derived data ────────────────────────────────────────────────────────────
@@ -399,9 +403,9 @@ async function savePresetAs(name: string) {
       : await createFilterPreset(body)
     await qc.invalidateQueries({ queryKey: ['filter-presets'] })
     selectedPresetId.value = saved.id ?? ''
-    push.success({ title: overwrite ? 'Preset updated' : 'Preset saved', message: name })
+    push.success({ title: overwrite ? tr('tours.presetUpdated') : tr('tours.presetSaved'), message: name })
   } catch {
-    push.error('Could not save preset')
+    push.error(tr('tours.couldNotSavePreset'))
   }
 }
 
@@ -415,15 +419,15 @@ async function removePresetConfirmed() {
     await deleteFilterPreset(p.id!)
     await qc.invalidateQueries({ queryKey: ['filter-presets'] })
     selectedPresetId.value = ''
-    push.success({ title: 'Preset deleted', message: p.name ?? '' })
+    push.success({ title: tr('tours.presetDeleted'), message: p.name ?? '' })
   } catch {
-    push.error('Could not delete preset')
+    push.error(tr('tours.couldNotDeletePreset'))
   }
 }
 
 // ── Grouped tree ────────────────────────────────────────────────────────────
 type GroupNode = { key: string; label: string; activities: ActivitySummary[]; children?: GroupNode[]; count: number; km?: number }
-const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+const monthNames = namesOfMonths('short')
 
 const groupedRaw = computed<GroupNode[]>(() => {
   const list = filtered.value
@@ -432,7 +436,7 @@ const groupedRaw = computed<GroupNode[]>(() => {
     const byYear = new Map<string, Map<string, ActivitySummary[]>>()
     for (const a of list) {
       const t = a.startTime ? new Date(a.startTime) : null
-      const y = t ? String(t.getFullYear()) : 'No date'
+      const y = t ? String(t.getFullYear()) : tr('tours.noDate')
       const m = t ? String(t.getMonth()) : '—'
       if (!byYear.has(y)) byYear.set(y, new Map())
       const inner = byYear.get(y)!
@@ -446,7 +450,7 @@ const groupedRaw = computed<GroupNode[]>(() => {
           .sort(([a], [b]) => Number(b) - Number(a))
           .map(([mIdx, acts]) => ({
             key: `${year}-${mIdx}`,
-            label: mIdx === '—' ? 'Unknown' : monthNames[Number(mIdx)],
+            label: mIdx === '—' ? tr('tours.unknownMonth') : monthNames[Number(mIdx)],
             activities: acts.sort((a, b) => (b.startTime ?? '').localeCompare(a.startTime ?? '')),
             count: acts.length,
           }))
@@ -457,7 +461,7 @@ const groupedRaw = computed<GroupNode[]>(() => {
   if (groupBy.value === 'year') {
     const byYear = new Map<string, ActivitySummary[]>()
     for (const a of list) {
-      const y = a.startTime ? String(new Date(a.startTime).getFullYear()) : 'No date'
+      const y = a.startTime ? String(new Date(a.startTime).getFullYear()) : tr('tours.noDate')
       if (!byYear.has(y)) byYear.set(y, [])
       byYear.get(y)!.push(a)
     }
@@ -469,13 +473,13 @@ const groupedRaw = computed<GroupNode[]>(() => {
   if (groupBy.value === 'sport') {
     const bySport = new Map<string, ActivitySummary[]>()
     for (const a of list) {
-      const s = a.activityType ?? 'Other'
+      const s = a.activityType ?? ''
       if (!bySport.has(s)) bySport.set(s, [])
       bySport.get(s)!.push(a)
     }
     return Array.from(bySport.entries())
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([s, acts]) => ({ key: s, label: s, activities: acts, count: acts.length }))
+      .map(([s, acts]) => ({ key: s || 'other', label: s ? sportName({ key: s }) : tr('tours.otherSport'), activities: acts, count: acts.length }))
+      .sort((a, b) => a.label.localeCompare(b.label))
   }
 
   if (groupBy.value === 'tag-children') {
@@ -483,7 +487,7 @@ const groupedRaw = computed<GroupNode[]>(() => {
     // activities by which of its children they carry (Gambenpass, Stelvio, ...).
     const parent = tagsById.value.get(groupTagId.value)
     if (!parent) {
-      return [{ key: '__nogroup__', label: 'Drop a tag onto "Group by" →', activities: list, count: list.length }]
+      return [{ key: '__nogroup__', label: tr('tours.dropTagOntoGroupBy'), activities: list, count: list.length }]
     }
     const childTags = tagsList.value.filter(t => t.parentId === parent.id)
     const byChild = new Map<string, ActivitySummary[]>()
@@ -502,7 +506,7 @@ const groupedRaw = computed<GroupNode[]>(() => {
     const children = childTags
       .map(c => ({
         key: `tc-${c.id}`,
-        label: c.name ?? '(unnamed)',
+        label: c.name ?? tr('tours.unnamedTag'),
         activities: byChild.get(c.id!)!.sort((a, b) => (b.startTime ?? '').localeCompare(a.startTime ?? '')),
         count: byChild.get(c.id!)!.length,
       }))
@@ -511,7 +515,7 @@ const groupedRaw = computed<GroupNode[]>(() => {
     if (other.length) {
       children.push({
         key: `tc-${parent.id}-other`,
-        label: '(no sub-tag)',
+        label: tr('tours.noSubTag'),
         activities: other.sort((a, b) => (b.startTime ?? '').localeCompare(a.startTime ?? '')),
         count: other.length,
       })
@@ -530,7 +534,7 @@ const groupedRaw = computed<GroupNode[]>(() => {
   for (const a of list) {
     const ids = (a.tagIds ?? [])
     const tagKeys = ids.length ? ids : ['__untagged__']
-    const y = a.startTime ? String(new Date(a.startTime).getFullYear()) : 'No date'
+    const y = a.startTime ? String(new Date(a.startTime).getFullYear()) : tr('tours.noDate')
     for (const tid of tagKeys) {
       if (!buckets.has(tid)) buckets.set(tid, new Map())
       const inner = buckets.get(tid)!
@@ -540,7 +544,7 @@ const groupedRaw = computed<GroupNode[]>(() => {
   }
   return Array.from(buckets.entries())
     .map(([tid, years]) => {
-      const label = tid === '__untagged__' ? '(Untagged)' : (tagsById.value.get(tid)?.name ?? '(unknown)')
+      const label = tid === '__untagged__' ? tr('tours.untagged') : (tagsById.value.get(tid)?.name ?? tr('tours.unknown'))
       const children = Array.from(years.entries())
         .sort(([a], [b]) => b.localeCompare(a))
         .map(([y, acts]) => ({ key: `${tid}-${y}`, label: y, activities: acts, count: acts.length }))
@@ -574,7 +578,7 @@ function fmtGroupKm(km: number | null | undefined) {
 // FILTERED rides (not over groups) so tag grouping — where one ride can sit in
 // several buckets — doesn't double-count.
 const totalKm = computed(() => filtered.value.reduce((s, a) => s + (a.distanceKm ?? 0), 0))
-const totalKmLabel = computed(() => (totalKm.value ? `${Math.round(totalKm.value).toLocaleString()} km` : ''))
+const totalKmLabel = computed(() => (totalKm.value ? `${Math.round(totalKm.value).toLocaleString(formatLocale)} km` : ''))
 
 // ── Expand state (session only — not persisted) ─────────────────────────────
 const expanded = ref(new Set<string>())
@@ -618,9 +622,9 @@ function onGroupToggle(n: GroupNode) {
 // The cycling control's NEXT action (what a click does); advances each click.
 const treeAction = ref<'expand' | 'collapse' | 'fold'>('expand')
 const treeActionMeta = computed(() => ({
-  expand: { icon: ChevronsUpDown, label: 'Expand all' },
-  collapse: { icon: ChevronsDownUp, label: 'Collapse all' },
-  fold: { icon: ListTree, label: 'Fold' },
+  expand: { icon: ChevronsUpDown, label: tr('tours.expandAll') },
+  collapse: { icon: ChevronsDownUp, label: tr('tours.collapseAll') },
+  fold: { icon: ListTree, label: tr('tours.fold') },
 }[treeAction.value]))
 function cycleTree() {
   if (treeAction.value === 'expand') {
@@ -710,11 +714,11 @@ function sportIcon(t: ActivityType | null | undefined) {
 }
 function fmtDate(iso: string | null | undefined) {
   if (!iso) return ''
-  return new Date(iso).toLocaleDateString(undefined, { day: '2-digit', month: 'short' })
+  return formatDate(iso, { day: '2-digit', month: 'short' })
 }
 function fmtDist(km: number | null | undefined) {
   if (km == null) return ''
-  return km >= 1 ? `${km.toFixed(1)} km` : `${Math.round(km * 1000)} m`
+  return km >= 1 ? `${fmtNum(km, 1)} km` : `${Math.round(km * 1000)} m`
 }
 
 // Computed Pane size so we can collapse/expand without unmounting the splitpane.
@@ -732,24 +736,24 @@ const effectiveLeftSize = computed(() => leftCollapsed.value ? 2.4 : leftSize.va
            strip reads as a deliberate fold control, not an empty dead column. -->
       <button v-if="leftCollapsed"
         class="h-full w-full flex flex-col items-center justify-center gap-3 bg-muted/10 hover:bg-muted/30 text-muted-fg hover:text-foreground transition-colors"
-        title="Show filters &amp; tree"
+        :title="$t('tours.showFiltersTree')"
         @click="toggleLeftPane">
         <PanelLeftOpen :size="16" class="shrink-0" />
-        <span class="text-[10px] font-semibold uppercase tracking-wide [writing-mode:vertical-rl] select-none">Tours</span>
+        <span class="text-[10px] font-semibold uppercase tracking-wide [writing-mode:vertical-rl] select-none">{{ $t('common.tours') }}</span>
       </button>
 
       <template v-else>
         <!-- Action bar: collapse + save layout -->
         <div class="flex items-center gap-1 px-2 py-1.5 border-b border-border">
-          <button class="btn-icon" title="Hide filters &amp; tree" @click="toggleLeftPane"><PanelLeftClose :size="14" /></button>
-          <span class="text-[10px] text-muted-fg font-semibold uppercase tracking-wide ml-1">Tours</span>
+          <button class="btn-icon" :title="$t('tours.hideFiltersTree')" @click="toggleLeftPane"><PanelLeftClose :size="14" /></button>
+          <span class="text-[10px] text-muted-fg font-semibold uppercase tracking-wide ml-1">{{ $t('common.tours') }}</span>
         </div>
 
         <!-- ── Foldable area 1 — Filter & grouping (incl. tags) ────────────── -->
         <button class="w-full flex items-center gap-1 px-2 py-1.5 border-b border-border hover:bg-muted/30 text-left text-[10px] font-semibold uppercase tracking-wide text-muted-fg"
           @click="filterOpen = !filterOpen">
           <component :is="filterOpen ? ChevronDown : ChevronRight" :size="11" />
-          <Filter :size="11" /><span>Filter &amp; grouping</span>
+          <Filter :size="11" /><span>{{ $t('tours.filterGrouping') }}</span>
         </button>
 
         <!-- Filter strip -->
@@ -761,20 +765,20 @@ const effectiveLeftSize = computed(() => leftCollapsed.value ? 2.4 : leftSize.va
             <select
               :value="selectedPresetId"
               class="flex-1 min-w-0 px-1.5 py-0.5 rounded border border-border bg-transparent text-[11px]"
-              title="Apply a saved search"
+              :title="$t('tours.applySavedSearch')"
               @change="applyPreset(($event.target as HTMLSelectElement).value)"
             >
-              <option value="">Saved searches…</option>
+              <option value="">{{ $t('tours.savedSearches') }}</option>
               <option v-for="p in (presets ?? [])" :key="p.id!" :value="p.id">{{ p.name }}</option>
             </select>
-            <button class="btn-icon disabled:opacity-30" title="Restore — re-apply the selected saved search (discard unsaved edits)"
+            <button class="btn-icon disabled:opacity-30" :title="$t('tours.restoreReApplySelectedSaved')"
               :disabled="!selectedPresetId" @click="applyPreset(selectedPresetId)">
               <RotateCcw :size="13" />
             </button>
-            <button class="btn-icon" title="Save current search as preset" @click="savePreset">
+            <button class="btn-icon" :title="$t('tours.saveCurrentSearchAsPreset')" @click="savePreset">
               <Save :size="13" />
             </button>
-            <button class="btn-icon disabled:opacity-30" title="Delete selected preset"
+            <button class="btn-icon disabled:opacity-30" :title="$t('tours.deleteSelectedPreset')"
               :disabled="!selectedPresetId" @click="removePreset">
               <Trash2 :size="13" />
             </button>
@@ -785,7 +789,7 @@ const effectiveLeftSize = computed(() => leftCollapsed.value ? 2.4 : leftSize.va
 
           <div class="mt-0.5 flex flex-col gap-1">
             <div class="flex items-center gap-1 flex-wrap">
-              <span class="text-[10px] text-muted-fg mr-0.5">Group by</span>
+              <span class="text-[10px] text-muted-fg mr-0.5">{{ $t('tours.groupBy') }}</span>
               <button v-for="g in groupPills" :key="g.value" type="button"
                 class="px-1.5 py-[1px] rounded text-[10px] border transition-colors"
                 :class="groupBy === g.value
@@ -798,7 +802,7 @@ const effectiveLeftSize = computed(() => leftCollapsed.value ? 2.4 : leftSize.va
             <!-- Pick a parent tag by keyboard/click (alternative to dragging) -->
             <TagTreeSelect
               :model-value="groupBy === 'tag-children' ? groupTagId : ''"
-              placeholder="Group by tag children…"
+              :placeholder="$t('tours.groupByTagChildren')"
               @update:model-value="setGroupTag"
             />
             <!-- Tag drop zone — drag a parent tag from the dock to group by its children -->
@@ -820,18 +824,18 @@ const effectiveLeftSize = computed(() => leftCollapsed.value ? 2.4 : leftSize.va
                   class="inline-block w-2 h-2 rounded-sm shrink-0"
                   :style="{ backgroundColor: tagsById.get(groupTagId)?.color || '#9ca3af' }"
                 />
-                <span class="truncate">by <b>{{ tagsById.get(groupTagId)?.name ?? '(unknown)' }}</b> children</span>
+                <span class="truncate"><RichText :text="$t('tours.groupedBelow', { name: tagsById.get(groupTagId)?.name ?? $t('tours.unknown') })" /></span>
                 <button type="button" class="ml-auto p-0.5 rounded hover:bg-muted/60"
-                  title="Clear ad-hoc grouping" @click="clearGroupTag">
+                  :title="$t('tours.clearAdHocGrouping')" @click="clearGroupTag">
                   <X :size="10" />
                 </button>
               </template>
               <template v-else>
-                <span class="italic opacity-80">drop a parent tag here →&nbsp;ad-hoc subgroups</span>
+                <span class="italic opacity-80">{{ $t('tours.dropParentTagHereAd') }}</span>
               </template>
             </div>
           </div>
-          <p class="text-[10px] text-muted-fg">{{ filtered.length }} {{ filtered.length === 1 ? 'tour' : 'tours' }}</p>
+          <p class="text-[10px] text-muted-fg">{{ $t('tours.count', filtered.length) }}</p>
         </div>
 
         <!-- Tag tree — double-click / Enter to filter by a tag (recursive: a
@@ -842,8 +846,8 @@ const effectiveLeftSize = computed(() => leftCollapsed.value ? 2.4 : leftSize.va
             @click="tagDockOpen = !tagDockOpen">
             <component :is="tagDockOpen ? ChevronDown : ChevronRight" :size="11" />
             <TagIcon :size="11" />
-            <span>Tags</span>
-            <span class="ml-auto text-[9px] normal-case font-normal opacity-70">dbl-click filters · drag onto a tour</span>
+            <span>{{ $t('common.tags') }}</span>
+            <span class="ml-auto text-[9px] normal-case font-normal opacity-70">{{ $t('tours.dblClickFiltersDragOnto') }}</span>
           </button>
           <div v-if="tagDockOpen" class="px-2 pb-2 max-h-72 overflow-y-auto">
             <TagTree mode="pick" :draggable="true" @activate="onTagActivate" />
@@ -857,17 +861,17 @@ const effectiveLeftSize = computed(() => leftCollapsed.value ? 2.4 : leftSize.va
             @click="gearDockOpen = !gearDockOpen">
             <component :is="gearDockOpen ? ChevronDown : ChevronRight" :size="11" />
             <Bike :size="11" />
-            <span>Gear</span>
-            <span class="ml-auto text-[9px] normal-case font-normal opacity-70">click to filter by gear</span>
+            <span>{{ $t('common.gear') }}</span>
+            <span class="ml-auto text-[9px] normal-case font-normal opacity-70">{{ $t('tours.clickToFilterByGear') }}</span>
           </button>
           <div v-if="gearDockOpen" class="px-2 pb-2">
             <select
               :value="''"
               class="w-full text-[10px] rounded border border-border bg-transparent px-1 py-0.5 focus:border-primary focus:outline-none"
-              title="Add a gear filter to the search"
+              :title="$t('tours.addGearFilterToSearch')"
               @change="onGearPick(($event.target as HTMLSelectElement).value)">
-              <option value="">Filter by gear…</option>
-              <option v-for="g in gearList" :key="g.id!" :value="g.name">{{ g.name }}<template v-if="g.type"> ({{ g.type }})</template></option>
+              <option value="">{{ $t('tours.filterByGear') }}</option>
+              <option v-for="g in gearList" :key="g.id!" :value="g.name">{{ g.name }}<template v-if="g.type"> ({{ gearTypeName(g.type) }})</template></option>
             </select>
           </div>
         </div>
@@ -876,11 +880,11 @@ const effectiveLeftSize = computed(() => leftCollapsed.value ? 2.4 : leftSize.va
         <div class="w-full flex items-center gap-2 px-2 py-2 border-b-2 border-primary/30 bg-muted/20">
           <button class="flex items-center gap-1.5 flex-1 min-w-0 text-left hover:text-foreground" @click="resultsOpen = !resultsOpen">
             <component :is="resultsOpen ? ChevronDown : ChevronRight" :size="14" class="text-primary" />
-            <span class="text-sm font-semibold">Results</span>
+            <span class="text-sm font-semibold">{{ $t('tours.results') }}</span>
             <span class="text-[11px] font-medium px-1.5 rounded-full bg-primary/15 text-primary tabular-nums">{{ filtered.length }}</span>
           </button>
           <button v-if="resultsOpen && grouped.length" class="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] rounded border border-border hover:border-primary hover:text-primary transition-colors shrink-0"
-            title="Cycle: Expand all → Collapse all → Fold (top level + one-level clicks)"
+            :title="$t('tours.cycleExpandAllCollapseAll')"
             @click="cycleTree">
             <component :is="treeActionMeta.icon" :size="13" />
             <span>{{ treeActionMeta.label }}</span>
@@ -892,7 +896,7 @@ const effectiveLeftSize = computed(() => leftCollapsed.value ? 2.4 : leftSize.va
           <button v-for="f in sportFacets" :key="f.key" type="button"
             class="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] rounded-full border transition-colors"
             :class="activeSportKeys.has(f.key) ? 'border-primary bg-primary/15 text-primary' : 'border-border text-muted-fg hover:text-foreground hover:border-primary/50'"
-            :title="`${f.key} — ${f.count} ride${f.count !== 1 ? 's' : ''}`"
+            :title="f.key + ' — ' + $t('common.rides', f.count)"
             @click="toggleSport(f.key)">
             <component :is="sportIcon(f.key)" :size="11" />
             <span class="tabular-nums opacity-80">{{ f.count }}</span>
@@ -916,17 +920,17 @@ const effectiveLeftSize = computed(() => leftCollapsed.value ? 2.4 : leftSize.va
               </button>
               <!-- Per-group actions (matros-style ⋮ menu — not a filter). -->
               <button v-if="g.children?.length" class="px-1.5 text-muted-fg hover:text-primary shrink-0 opacity-0 group-hover/row:opacity-100 focus:opacity-100 transition-opacity"
-                title="Group actions" @click.stop="groupMenuKey = groupMenuKey === g.key ? null : g.key">
+                :title="$t('tours.groupActions')" @click.stop="groupMenuKey = groupMenuKey === g.key ? null : g.key">
                 <MoreVertical :size="13" />
               </button>
               <div v-if="groupMenuKey === g.key" class="absolute right-1 top-7 z-30 bg-background border border-border rounded shadow-lg text-[11px] py-0.5 min-w-[150px]" @click.stop>
                 <button class="w-full text-left px-2 py-1 flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-default hover:enabled:bg-muted/60"
                   :disabled="isSubtreeFullyExpanded(g)" @click="expandSubtree(g); groupMenuKey = null">
-                  <ChevronsUpDown :size="11" /> Expand subtree
+                  <ChevronsUpDown :size="11" /> {{ $t('tours.expandSubtree') }}
                 </button>
                 <button class="w-full text-left px-2 py-1 flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-default hover:enabled:bg-muted/60"
                   :disabled="!isSubtreeAnyExpanded(g)" @click="collapseSubtree(g); groupMenuKey = null">
-                  <ChevronsDownUp :size="11" /> Collapse subtree
+                  <ChevronsDownUp :size="11" /> {{ $t('tours.collapseSubtree') }}
                 </button>
               </div>
             </div>
@@ -965,11 +969,11 @@ const effectiveLeftSize = computed(() => leftCollapsed.value ? 2.4 : leftSize.va
                       @drop="onActivityDrop($event, a)">
                       <component :is="sportIcon(a.activityType)" :size="11" :class="selectedId === a.id ? 'text-primary' : 'text-muted-fg'" />
                       <div class="flex-1 min-w-0">
-                        <div class="truncate font-medium">{{ a.name ?? 'Unnamed' }}</div>
+                        <div class="truncate font-medium">{{ a.name ?? $t('tours.unnamed') }}</div>
                         <div class="text-[10px] text-muted-fg flex gap-1.5">
                           <span>{{ fmtDate(a.startTime) }}</span>
                           <span v-if="a.distanceKm" class="flex items-center gap-0.5"><Ruler :size="8" />{{ fmtDist(a.distanceKm) }}</span>
-                          <span v-if="a.movingTimeS ?? a.durationS" class="flex items-center gap-0.5" :title="a.movingTimeS ? 'Moving time' : 'Elapsed time (no moving time in GPX)'"><Timer :size="8" />{{ fmtDuration(a.movingTimeS ?? a.durationS) }}</span>
+                          <span v-if="a.movingTimeS ?? a.durationS" class="flex items-center gap-0.5" :title="a.movingTimeS ? $t('common.movingTime') : $t('tours.elapsedTimeNoMovingTime')"><Timer :size="8" />{{ fmtDuration(a.movingTimeS ?? a.durationS) }}</span>
                           <component v-if="a.weatherCondition" :is="weatherIcon(a.weatherCondition)" :size="9" :class="weatherColor(a.weatherCondition)" />
                           <span v-if="a.gearName" class="flex items-center gap-0.5"><Bike :size="8" />{{ a.gearName }}</span>
                         </div>
@@ -1005,11 +1009,11 @@ const effectiveLeftSize = computed(() => leftCollapsed.value ? 2.4 : leftSize.va
                   @drop="onActivityDrop($event, a)">
                   <component :is="sportIcon(a.activityType)" :size="11" :class="selectedId === a.id ? 'text-primary' : 'text-muted-fg'" />
                   <div class="flex-1 min-w-0">
-                    <div class="truncate font-medium">{{ a.name ?? 'Unnamed' }}</div>
+                    <div class="truncate font-medium">{{ a.name ?? $t('tours.unnamed') }}</div>
                     <div class="text-[10px] text-muted-fg flex gap-1.5">
                       <span>{{ fmtDate(a.startTime) }}</span>
                       <span v-if="a.distanceKm" class="flex items-center gap-0.5"><Ruler :size="8" />{{ fmtDist(a.distanceKm) }}</span>
-                      <span v-if="a.movingTimeS ?? a.durationS" class="flex items-center gap-0.5" :title="a.movingTimeS ? 'Moving time' : 'Elapsed time (no moving time in GPX)'"><Timer :size="8" />{{ fmtDuration(a.movingTimeS ?? a.durationS) }}</span>
+                      <span v-if="a.movingTimeS ?? a.durationS" class="flex items-center gap-0.5" :title="a.movingTimeS ? $t('common.movingTime') : $t('tours.elapsedTimeNoMovingTime')"><Timer :size="8" />{{ fmtDuration(a.movingTimeS ?? a.durationS) }}</span>
                       <component v-if="a.weatherCondition" :is="weatherIcon(a.weatherCondition)" :size="9" :class="weatherColor(a.weatherCondition)" />
                       <span v-if="a.gearName" class="flex items-center gap-0.5"><Bike :size="8" />{{ a.gearName }}</span>
                     </div>
@@ -1033,7 +1037,7 @@ const effectiveLeftSize = computed(() => leftCollapsed.value ? 2.4 : leftSize.va
             <div class="flex-1 min-w-0 flex items-center justify-between gap-2 px-2 py-1">
               <div class="flex items-center gap-1">
                 <span class="inline-block w-3" aria-hidden="true"></span>
-                <span>Total</span>
+                <span>{{ $t('common.total') }}</span>
               </div>
               <span class="flex items-center gap-1.5 text-[10px] text-muted-fg">
                 <span class="tabular-nums text-foreground">{{ totalKmLabel }}</span>
@@ -1055,42 +1059,42 @@ const effectiveLeftSize = computed(() => leftCollapsed.value ? 2.4 : leftSize.va
           <button class="inline-flex items-center gap-1 px-2 py-0.5 rounded transition-colors"
             :class="rightMode === 'view' ? 'bg-primary/10 text-primary' : 'text-muted-fg hover:text-foreground'"
             @click="endEdit">
-            <MapIcon :size="11" /> Map
+            <MapIcon :size="11" /> {{ $t('tours.map') }}
           </button>
           <button class="inline-flex items-center gap-1 px-2 py-0.5 rounded transition-colors"
             :class="rightMode === 'edit' ? 'bg-primary/10 text-primary' : 'text-muted-fg hover:text-foreground'"
             @click="startEdit">
-            <Pencil :size="11" /> Edit
+            <Pencil :size="11" /> {{ $t('common.edit') }}
           </button>
           <label v-if="rightMode === 'view'"
             class="inline-flex items-center gap-1 px-2 py-0.5 rounded cursor-pointer select-none text-muted-fg hover:text-foreground"
-            title="Pin other tours whose start is in the current map view — click a pin to jump there">
+            :title="$t('tours.pinOtherToursWhoseStart')">
             <input type="checkbox" v-model="showNearbyTours" class="accent-primary" />
-            <MapPin :size="11" /> Tours
+            <MapPin :size="11" /> {{ $t('common.tours') }}
           </label>
           <label v-if="rightMode === 'view'"
             class="inline-flex items-center gap-1 px-2 py-0.5 rounded cursor-pointer select-none text-muted-fg hover:text-foreground"
-            title="Show geo-matched photos as map pins + replay fades">
+            :title="$t('tours.showGeoMatchedPhotosAs')">
             <input type="checkbox" v-model="showPhotos" class="accent-primary" />
-            <ImagePlus :size="11" /> Photos
+            <ImagePlus :size="11" /> {{ $t('common.photos') }}
           </label>
           <label v-if="rightMode === 'view'"
             class="inline-flex items-center gap-1 px-2 py-0.5 rounded cursor-pointer select-none text-muted-fg hover:text-foreground"
-            title="Show auto-detected passes crossed + named peaks">
+            :title="$t('common.showAutoDetectedPassesCrossed')">
             <input type="checkbox" v-model="showHighlights" class="accent-primary" />
-            <Mountain :size="11" /> Highlights
+            <Mountain :size="11" /> {{ $t('common.highlights') }}
           </label>
         </div>
         <!-- Tour title, centred next to the map; click to edit it in the details. -->
         <button class="flex-1 min-w-0 text-center text-[12px] font-semibold text-foreground truncate px-2 hover:text-primary transition-colors"
-          title="Edit in tour details" @click="startEdit">{{ selectedName }}</button>
+          :title="$t('tours.editInTourDetails')" @click="startEdit">{{ selectedName }}</button>
         <!-- Quiet link to the per-point raw data view. Fixed width matches the
              left button group so the title stays centred; view mode only. -->
         <div class="w-[96px] shrink-0 flex justify-end">
           <router-link v-if="rightMode === 'view'" :to="`/tour/${selectedId}/raw`"
             class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-muted-fg hover:text-primary transition-colors"
-            title="Raw per-point data (elevation, HR, speed, cadence, power)">
-            <Gauge :size="11" /> Raw
+            :title="$t('common.rawPerPointDataElevation')">
+            <Gauge :size="11" /> {{ $t('tours.raw') }}
           </router-link>
         </div>
       </div>
@@ -1104,11 +1108,11 @@ const effectiveLeftSize = computed(() => leftCollapsed.value ? 2.4 : leftSize.va
   </Splitpanes>
 
   <!-- Preset save (prompt-with-input) + delete confirm — house dialogs, not window.prompt/confirm. -->
-  <ConfirmDialog :open="savePresetOpen" title="Save search preset" :danger="false" input
-    message="Name this search — an existing preset with the same name is overwritten."
-    :initial-value="selectedPreset?.name ?? ''" input-placeholder="e.g. Alpine 2024"
-    confirm-label="Save preset" @confirm="savePresetAs" @cancel="savePresetOpen = false" />
-  <ConfirmDialog :open="deletePresetOpen" title="Delete preset?"
-    :message="`Delete “${selectedPreset?.name ?? ''}”?`"
-    confirm-label="Delete preset" @confirm="removePresetConfirmed" @cancel="deletePresetOpen = false" />
+  <ConfirmDialog :open="savePresetOpen" :title="$t('tours.saveSearchPreset')" :danger="false" input
+    :message="$t('tours.nameSearchExistingPresetWith')"
+    :initial-value="selectedPreset?.name ?? ''" :input-placeholder="$t('tours.presetNameExample')"
+    :confirm-label="$t('tours.savePreset')" @confirm="savePresetAs" @cancel="savePresetOpen = false" />
+  <ConfirmDialog :open="deletePresetOpen" :title="$t('tours.deletePresetQuestion')"
+    :message="$t('common.deleteNamed', { name: selectedPreset?.name ?? '' })"
+    :confirm-label="$t('tours.deletePreset')" @confirm="removePresetConfirmed" @cancel="deletePresetOpen = false" />
 </template>

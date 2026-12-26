@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
-import { Users as UsersIcon, Check, X, UserPlus } from 'lucide-vue-next'
+import { Users as UsersIcon, Check, X, UserPlus } from '@lucide/vue'
 import { getUsers, type User } from '@/api/client'
 import { setActiveUserId, useCurrentUser } from '@/composables/useCurrentUser'
 import { useEscapeClose } from '@/composables/useEscapeClose'
@@ -52,14 +52,14 @@ function formatAge(dob: string | null | undefined): string {
     <div class="w-full max-w-sm bg-background border border-border rounded-xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
       <div class="flex items-center gap-2 px-4 py-3 border-b border-border">
         <UsersIcon :size="18" class="text-primary" />
-        <h2 class="text-sm font-semibold">Switch rider</h2>
+        <h2 class="text-sm font-semibold">{{ $t('users.switchRider') }}</h2>
         <button class="btn-icon ml-auto" @click="emit('close')"><X :size="14" /></button>
       </div>
 
       <div class="flex-1 overflow-y-auto p-2">
-        <div v-if="isPending" class="text-xs text-muted-fg p-4 text-center">Loading…</div>
+        <div v-if="isPending" class="text-xs text-muted-fg p-4 text-center">{{ $t('common.loading') }}</div>
         <div v-else-if="!users?.length" class="p-6 text-center text-xs text-muted-fg">
-          No riders yet. Add one in Settings.
+          {{ $t('users.noRidersYetAddOne') }}
         </div>
         <button v-for="(u, idx) in (users ?? [])" :key="u.id!"
           class="w-full flex items-center gap-3 px-3 py-2 rounded hover:bg-muted/40 text-left transition-colors"
@@ -84,9 +84,9 @@ function formatAge(dob: string | null | undefined): string {
       <div class="px-3 py-2 border-t border-border bg-muted/10 flex items-center justify-between">
         <button class="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-muted-fg hover:text-foreground"
           @click="manageUsers">
-          <UserPlus :size="11" /> Manage riders
+          <UserPlus :size="11" /> {{ $t('users.manageRiders') }}
         </button>
-        <span class="text-[10px] text-muted-fg">Active rider drives HR zones &amp; new imports</span>
+        <span class="text-[10px] text-muted-fg">{{ $t('users.activeRiderDrivesHrZones') }}</span>
       </div>
     </div>
   </div>

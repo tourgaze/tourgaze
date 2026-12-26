@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { fmtDuration } from '@/lib/format'
+import { fmtDuration, fmtNum } from '@/lib/format'
 import { computed } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import VChart from 'vue-echarts'
@@ -8,7 +8,11 @@ import { CanvasRenderer } from 'echarts/renderers'
 import { BarChart, PieChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent, LegendComponent, TitleComponent } from 'echarts/components'
 import { getActivities, getGear, type ActivitySummary } from '@/api/client'
-import { Ruler, Mountain, Timer, Activity as ActivityIcon, TrendingUp, Heart, CloudSun, Bike } from 'lucide-vue-next'
+import { Ruler, Mountain, Timer, Activity as ActivityIcon, TrendingUp, Heart, CloudSun, Bike } from '@lucide/vue'
+import { weatherLabel } from '@/composables/weatherIcon'
+import { gearTypeName, sportName } from '@/lib/builtinNames'
+import { formatLocale, tr } from '@/i18n'
+import { formatDate, monthNames as namesOfMonths } from '@/i18n/dates'
 
 use([CanvasRenderer, BarChart, PieChart, GridComponent, TooltipComponent, LegendComponent, TitleComponent])
 
@@ -72,9 +76,9 @@ const perYearChart = computed(() => {
   return {
     grid: { left: 32, right: 12, top: 32, bottom: 24 },
     xAxis: { type: 'category', data: years, axisTick: { show: false } },
-    yAxis: { type: 'value', name: 'km', axisLine: { show: false } },
+    yAxis: { type: 'value', name: 'km', axisLine: { show: false }, axisLabel: { formatter: groupedNumber } },
     tooltip: { trigger: 'axis', valueFormatter: (v: number) => `${v} km` },
-    series: [{ name: 'Distance', type: 'bar', data: values, itemStyle: { color: '#3b82f6', borderRadius: [4, 4, 0, 0] } }],
+    series: [{ name: tr('common.distance'), type: 'bar', data: values, itemStyle: { color: '#3b82f6', borderRadius: [4, 4, 0, 0] } }],
   }
 })
 
@@ -82,7 +86,7 @@ const perYearChart = computed(() => {
 const perSportChart = computed(() => {
   const m = new Map<string, number>()
   for (const a of list.value) {
-    const k = a.activityType ?? 'other'
+    const k = a.activityType ? sportName({ key: a.activityType }) : tr('tours.otherSport')
     m.set(k, (m.get(k) ?? 0) + (a.distanceKm ?? 0))
   }
   const data = Array.from(m.entries()).map(([name, value]) => ({ name, value: Math.round(value) }))
@@ -100,7 +104,7 @@ const perSportChart = computed(() => {
 
 // ── Per-month bar for this year ─────────────────────────────────────────────
 const perMonthChart = computed(() => {
-  const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+  const monthNames = namesOfMonths('short')
   const values = new Array(12).fill(0)
   for (const a of yearItems.value) {
     if (!a.startTime) continue
@@ -110,7 +114,7 @@ const perMonthChart = computed(() => {
   return {
     grid: { left: 32, right: 12, top: 32, bottom: 24 },
     xAxis: { type: 'category', data: monthNames, axisTick: { show: false } },
-    yAxis: { type: 'value', name: 'km' },
+    yAxis: { type: 'value', name: 'km', axisLabel: { formatter: groupedNumber } },
     tooltip: { trigger: 'axis', valueFormatter: (v: number) => `${Math.round(v)} km` },
     series: [{ type: 'bar', data: values.map(v => Math.round(v)), itemStyle: { color: '#10b981', borderRadius: [4, 4, 0, 0] } }],
   }
@@ -135,7 +139,7 @@ const gearStats = computed<GearRow[]>(() => {
   })
   const rows: GearRow[] = (gearList.value ?? []).map(g => rowFor(g.id!, g.name, g.type ?? null, groups.get(g.id!) ?? []))
   const none = groups.get('__none__') ?? []
-  if (none.length) rows.push(rowFor('__none__', 'No gear assigned', null, none))
+  if (none.length) rows.push(rowFor('__none__', tr('dashboard.noGearAssigned'), null, none))
   // Gear with rides first (by distance), then unused gear.
   return rows.sort((a, b) => b.km - a.km || b.count - a.count)
 })
@@ -156,61 +160,62 @@ const perGearChart = computed(() => {
 })
 
 function fmtDate(iso: string | null) {
-  return iso ? new Date(iso).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
+  return iso ? formatDate(iso, { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
 }
-function fmtKm(v: number) { return v.toFixed(0) + ' km' }
-function fmtElev(v: number) { return Math.round(v).toLocaleString() + ' m' }
+function groupedNumber(v: number) { return v.toLocaleString(formatLocale) }
+function fmtKm(v: number) { return fmtNum(v, 0) + ' km' }
+function fmtElev(v: number) { return Math.round(v).toLocaleString(formatLocale) + ' m' }
 </script>
 
 <template>
   <div class="h-full overflow-y-auto p-3 max-w-6xl mx-auto">
     <div class="flex items-baseline justify-between mb-3">
-      <h2 class="text-xl font-semibold">Dashboard</h2>
-      <span class="text-xs text-muted-fg">{{ list.length }} activities tracked</span>
+      <h2 class="text-xl font-semibold">{{ $t('dashboard.dashboard') }}</h2>
+      <span class="text-xs text-muted-fg">{{ $t('dashboard.tracked', list.length) }}</span>
     </div>
 
     <!-- KPI row : this year + lifetime side by side -->
     <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
       <div class="p-2.5 rounded border border-border bg-muted/10">
-        <div class="text-[10px] text-muted-fg uppercase tracking-wide flex items-center gap-1"><Ruler :size="11" />Distance · {{ thisYear }}</div>
+        <div class="text-[10px] text-muted-fg uppercase tracking-wide flex items-center gap-1"><Ruler :size="11" />{{ $t('common.distance') }} · {{ thisYear }}</div>
         <div class="text-lg font-bold mt-0.5">{{ fmtKm(yearStats.km) }}</div>
-        <div class="text-[10px] text-muted-fg mt-0.5">lifetime {{ fmtKm(lifetime.km) }}</div>
-        <div v-if="hasAssisted" class="text-[10px] text-amber-500 mt-0.5" title="Motor-assisted e-bike rides, kept separate">+ e-bike {{ fmtKm(yearAssisted.km) }} · life {{ fmtKm(lifetimeAssisted.km) }}</div>
+        <div class="text-[10px] text-muted-fg mt-0.5">{{ $t('dashboard.lifetime', { value: fmtKm(lifetime.km) }) }}</div>
+        <div v-if="hasAssisted" class="text-[10px] text-amber-500 mt-0.5" :title="$t('dashboard.motorAssistedEBikeRides')">{{ $t('dashboard.ebike', { value: fmtKm(yearAssisted.km), lifetime: fmtKm(lifetimeAssisted.km) }) }}</div>
       </div>
       <div class="p-2.5 rounded border border-border bg-muted/10">
-        <div class="text-[10px] text-muted-fg uppercase tracking-wide flex items-center gap-1"><Mountain :size="11" />Elevation · {{ thisYear }}</div>
+        <div class="text-[10px] text-muted-fg uppercase tracking-wide flex items-center gap-1"><Mountain :size="11" />{{ $t('common.elevationTotal') }} · {{ thisYear }}</div>
         <div class="text-lg font-bold mt-0.5">{{ fmtElev(yearStats.elev) }}</div>
-        <div class="text-[10px] text-muted-fg mt-0.5">lifetime {{ fmtElev(lifetime.elev) }}</div>
-        <div v-if="hasAssisted" class="text-[10px] text-amber-500 mt-0.5" title="Motor-assisted e-bike rides, kept separate">+ e-bike {{ fmtElev(yearAssisted.elev) }} · life {{ fmtElev(lifetimeAssisted.elev) }}</div>
+        <div class="text-[10px] text-muted-fg mt-0.5">{{ $t('dashboard.lifetime', { value: fmtElev(lifetime.elev) }) }}</div>
+        <div v-if="hasAssisted" class="text-[10px] text-amber-500 mt-0.5" :title="$t('dashboard.motorAssistedEBikeRides')">{{ $t('dashboard.ebike', { value: fmtElev(yearAssisted.elev), lifetime: fmtElev(lifetimeAssisted.elev) }) }}</div>
       </div>
       <div class="p-2.5 rounded border border-border bg-muted/10">
-        <div class="text-[10px] text-muted-fg uppercase tracking-wide flex items-center gap-1"><Timer :size="11" />Moving · {{ thisYear }}</div>
+        <div class="text-[10px] text-muted-fg uppercase tracking-wide flex items-center gap-1"><Timer :size="11" />{{ $t('common.moving') }} · {{ thisYear }}</div>
         <div class="text-lg font-bold mt-0.5">{{ fmtDuration(yearStats.sec) }}</div>
-        <div class="text-[10px] text-muted-fg mt-0.5">lifetime {{ fmtDuration(lifetime.sec) }}</div>
-        <div v-if="hasAssisted" class="text-[10px] text-amber-500 mt-0.5" title="Motor-assisted e-bike rides, kept separate">+ e-bike {{ fmtDuration(yearAssisted.sec) }} · life {{ fmtDuration(lifetimeAssisted.sec) }}</div>
+        <div class="text-[10px] text-muted-fg mt-0.5">{{ $t('dashboard.lifetime', { value: fmtDuration(lifetime.sec) }) }}</div>
+        <div v-if="hasAssisted" class="text-[10px] text-amber-500 mt-0.5" :title="$t('dashboard.motorAssistedEBikeRides')">{{ $t('dashboard.ebike', { value: fmtDuration(yearAssisted.sec), lifetime: fmtDuration(lifetimeAssisted.sec) }) }}</div>
       </div>
       <div class="p-2.5 rounded border border-border bg-muted/10">
-        <div class="text-[10px] text-muted-fg uppercase tracking-wide flex items-center gap-1"><ActivityIcon :size="11" />Tours · {{ thisYear }}</div>
+        <div class="text-[10px] text-muted-fg uppercase tracking-wide flex items-center gap-1"><ActivityIcon :size="11" />{{ $t('common.tours') }} · {{ thisYear }}</div>
         <div class="text-lg font-bold mt-0.5">{{ yearStats.count }}</div>
-        <div class="text-[10px] text-muted-fg mt-0.5">lifetime {{ lifetime.count }}</div>
-        <div v-if="hasAssisted" class="text-[10px] text-amber-500 mt-0.5" title="Motor-assisted e-bike rides, kept separate">+ e-bike {{ yearAssisted.count }} · life {{ lifetimeAssisted.count }}</div>
+        <div class="text-[10px] text-muted-fg mt-0.5">{{ $t('dashboard.lifetime', { value: lifetime.count }) }}</div>
+        <div v-if="hasAssisted" class="text-[10px] text-amber-500 mt-0.5" :title="$t('dashboard.motorAssistedEBikeRides')">{{ $t('dashboard.ebike', { value: yearAssisted.count, lifetime: lifetimeAssisted.count }) }}</div>
       </div>
     </div>
 
     <!-- Secondary KPIs -->
     <div class="grid grid-cols-2 md:grid-cols-3 gap-2 mb-4">
       <div class="p-2.5 rounded border border-border bg-muted/10">
-        <div class="text-[10px] text-muted-fg uppercase tracking-wide flex items-center gap-1"><Heart :size="11" /> Avg HR (overall)</div>
+        <div class="text-[10px] text-muted-fg uppercase tracking-wide flex items-center gap-1"><Heart :size="11" /> {{ $t('dashboard.avgHrOverall') }}</div>
         <div class="text-sm font-semibold mt-0.5">{{ avgHr ?? '—' }}{{ avgHr != null ? ' bpm' : '' }}</div>
       </div>
       <div class="p-2.5 rounded border border-border bg-muted/10">
-        <div class="text-[10px] text-muted-fg uppercase tracking-wide flex items-center gap-1"><TrendingUp :size="11" /> Avg km / tour</div>
-        <div class="text-sm font-semibold mt-0.5">{{ lifetime.count ? (lifetime.km / lifetime.count).toFixed(1) + ' km' : '—' }}</div>
+        <div class="text-[10px] text-muted-fg uppercase tracking-wide flex items-center gap-1"><TrendingUp :size="11" /> {{ $t('dashboard.avgKmTour') }}</div>
+        <div class="text-sm font-semibold mt-0.5">{{ lifetime.count ? fmtNum(lifetime.km / lifetime.count, 1) + ' km' : '—' }}</div>
       </div>
       <div class="p-2.5 rounded border border-border bg-muted/10">
-        <div class="text-[10px] text-muted-fg uppercase tracking-wide flex items-center gap-1"><CloudSun :size="11" /> Most common weather</div>
+        <div class="text-[10px] text-muted-fg uppercase tracking-wide flex items-center gap-1"><CloudSun :size="11" /> {{ $t('dashboard.mostCommonWeather') }}</div>
         <div class="text-sm font-semibold mt-0.5">
-          {{ Array.from(conditionsCount.entries()).sort((a, b) => b[1] - a[1])[0]?.[0] ?? '—' }}
+          {{ weatherLabel(Array.from(conditionsCount.entries()).sort((a, b) => b[1] - a[1])[0]?.[0]) || '—' }}
         </div>
       </div>
     </div>
@@ -218,7 +223,7 @@ function fmtElev(v: number) { return Math.round(v).toLocaleString() + ' m' }
     <!-- By gear — compare bikes (MTB vs race bike, …). Hidden until gear exists. -->
     <div v-if="hasGear" class="mb-4">
       <div class="flex items-center gap-1.5 mb-2 text-xs font-semibold text-muted-fg uppercase tracking-wide">
-        <Bike :size="13" /> By gear
+        <Bike :size="13" /> {{ $t('dashboard.byGear') }}
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
         <!-- Gear cards -->
@@ -227,22 +232,22 @@ function fmtElev(v: number) { return Math.round(v).toLocaleString() + ' m' }
             class="p-2.5 rounded border border-border bg-muted/10">
             <div class="flex items-center justify-between gap-2">
               <div class="font-medium text-sm truncate">{{ g.name }}</div>
-              <span v-if="g.type" class="text-[9px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/30 shrink-0">{{ g.type }}</span>
+              <span v-if="g.type" class="text-[9px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/30 shrink-0">{{ gearTypeName(g.type) }}</span>
             </div>
             <div class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
               <div class="flex items-center gap-1 text-muted-fg"><Ruler :size="10" /> {{ fmtKm(g.km) }}</div>
               <div class="flex items-center gap-1 text-muted-fg"><Mountain :size="10" /> {{ fmtElev(g.elev) }}</div>
               <div class="flex items-center gap-1 text-muted-fg"><Timer :size="10" /> {{ fmtDuration(g.sec) }}</div>
-              <div class="flex items-center gap-1 text-muted-fg"><ActivityIcon :size="10" /> {{ g.count }} {{ g.count === 1 ? 'ride' : 'rides' }}</div>
+              <div class="flex items-center gap-1 text-muted-fg"><ActivityIcon :size="10" /> {{ $t('common.rides', g.count) }}</div>
               <div class="col-span-2 text-muted-fg/80">
-                avg {{ g.count ? (g.km / g.count).toFixed(1) + ' km' : '—' }} · last {{ fmtDate(g.last) }}
+                {{ $t('dashboard.gearAvgLast', { avg: g.count ? fmtNum(g.km / g.count, 1) + ' km' : '—', date: fmtDate(g.last) }) }}
               </div>
             </div>
           </div>
         </div>
         <!-- Distance-share donut -->
         <div class="rounded border border-border bg-muted/5">
-          <div class="px-3 py-1.5 text-xs font-semibold border-b border-border">Distance per gear</div>
+          <div class="px-3 py-1.5 text-xs font-semibold border-b border-border">{{ $t('dashboard.distancePerGear') }}</div>
           <div class="relative w-full h-56 overflow-hidden">
             <VChart class="absolute inset-0" :option="perGearChart" autoresize />
           </div>
@@ -258,19 +263,19 @@ function fmtElev(v: number) { return Math.round(v).toLocaleString() + ' m' }
          the per-sport donut). -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
       <div class="rounded border border-border bg-muted/5">
-        <div class="px-3 py-1.5 text-xs font-semibold border-b border-border">Distance per year</div>
+        <div class="px-3 py-1.5 text-xs font-semibold border-b border-border">{{ $t('dashboard.distancePerYear') }}</div>
         <div class="relative w-full h-56 overflow-hidden">
           <VChart class="absolute inset-0" :option="perYearChart" autoresize />
         </div>
       </div>
       <div class="rounded border border-border bg-muted/5">
-        <div class="px-3 py-1.5 text-xs font-semibold border-b border-border">Distance per sport</div>
+        <div class="px-3 py-1.5 text-xs font-semibold border-b border-border">{{ $t('dashboard.distancePerSport') }}</div>
         <div class="relative w-full h-56 overflow-hidden">
           <VChart class="absolute inset-0" :option="perSportChart" autoresize />
         </div>
       </div>
       <div class="rounded border border-border bg-muted/5 md:col-span-2">
-        <div class="px-3 py-1.5 text-xs font-semibold border-b border-border">{{ thisYear }} · Distance per month</div>
+        <div class="px-3 py-1.5 text-xs font-semibold border-b border-border">{{ thisYear }} · {{ $t('dashboard.distancePerMonth') }}</div>
         <div class="relative w-full h-56 overflow-hidden">
           <VChart class="absolute inset-0" :option="perMonthChart" autoresize />
         </div>

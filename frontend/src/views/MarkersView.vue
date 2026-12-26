@@ -8,7 +8,9 @@ import { push } from 'notivue'
 import { getAllMarkers, createMarker, updateMarker, deleteMarker, type Marker } from '@/api/client'
 import { MARKER_CATEGORIES, markerCategory, markerIconSvg } from '@/markerCategories'
 import { rasterStyle } from '@/lib/mapStyle'
-import { Trash2, Pencil, MapPin } from 'lucide-vue-next'
+import { Trash2, Pencil, MapPin } from '@lucide/vue'
+import { mapTexts } from '@/lib/mapTexts'
+import { tr } from '@/i18n'
 
 const qc = useQueryClient()
 const { data: markers } = useQuery({ queryKey: ['markers', 'all'], queryFn: getAllMarkers })
@@ -127,16 +129,16 @@ async function save() {
       await updateMarker(m.id, { label: m.label, description: m.description, category: m.category })
     }
     await refresh(); cancelEdit()
-  } catch { push.error('Could not save marker') }
+  } catch { push.error(tr('markers.couldNotSaveMarker')) }
 }
 async function remove(id: string) {
   try { await deleteMarker(id); await refresh(); if (editing.value?.id === id) cancelEdit() }
-  catch { push.error('Could not delete marker') }
+  catch { push.error(tr('common.couldNotDeleteMarker')) }
 }
 
 onMounted(() => {
   if (!mapEl.value) return
-  map = new maplibregl.Map({
+  map = new maplibregl.Map({ locale: mapTexts(),
     container: mapEl.value,
     style: rasterStyle('osm'),
     center: [11, 48], zoom: 6, attributionControl: { compact: true },
@@ -175,17 +177,17 @@ onUnmounted(() => { clearDraft(); pins.forEach(p => p.remove()); map?.remove(); 
   <div class="h-full w-full flex min-h-0">
     <!-- Table -->
     <div class="w-[380px] max-w-[42%] shrink-0 flex flex-col border-r border-border min-h-0">
-      <div class="pane-header"><MapPin :size="13" /><h2>Markers<span v-if="markers" class="opacity-60"> · {{ markers.length }}</span></h2></div>
+      <div class="pane-header"><MapPin :size="13" /><h2>{{ $t('common.markers') }}<span v-if="markers" class="opacity-60"> · {{ markers.length }}</span></h2></div>
       <div class="p-2">
-        <input v-model="filter" type="text" placeholder="Filter markers…"
+        <input v-model="filter" type="text" :placeholder="$t('common.filterMarkers')"
           class="w-full px-2 py-1 text-[12px] rounded-md border border-border bg-background text-foreground focus:outline-none focus:border-primary" />
       </div>
       <div class="flex-1 min-h-0 overflow-y-auto px-2 pb-2 custom-scrollbar">
         <table v-if="rows.length" class="w-full text-[11px] border-collapse">
           <thead class="sticky top-0 bg-background z-10">
             <tr class="text-[10px] uppercase tracking-wide text-muted-fg border-b border-border">
-              <th class="py-1 pr-2 text-left font-semibold cursor-pointer select-none" @click="setSort('label')">Name<span v-if="sort.key==='label'">{{ sort.dir==='asc'?' ▲':' ▼' }}</span></th>
-              <th class="py-1 pr-2 text-left font-semibold cursor-pointer select-none w-20" @click="setSort('category')">Type<span v-if="sort.key==='category'">{{ sort.dir==='asc'?' ▲':' ▼' }}</span></th>
+              <th class="py-1 pr-2 text-left font-semibold cursor-pointer select-none" @click="setSort('label')">{{ $t('common.name') }}<span v-if="sort.key==='label'">{{ sort.dir==='asc'?' ▲':' ▼' }}</span></th>
+              <th class="py-1 pr-2 text-left font-semibold cursor-pointer select-none w-20" @click="setSort('category')">{{ $t('common.type') }}<span v-if="sort.key==='category'">{{ sort.dir==='asc'?' ▲':' ▼' }}</span></th>
               <th class="py-1 w-14"></th>
             </tr>
           </thead>
@@ -204,15 +206,15 @@ onUnmounted(() => { clearDraft(); pins.forEach(p => p.remove()); map?.remove(); 
               </td>
               <td class="py-1.5 pr-2 text-muted-fg">{{ markerCat(m.category).label }}</td>
               <td class="py-1.5 text-right whitespace-nowrap">
-                <button class="btn-icon btn-icon-primary" title="Edit" @click.stop="editMarker(m)"><Pencil :size="13" /></button>
-                <button class="btn-icon btn-icon-danger" title="Delete" @click.stop="remove(m.id)"><Trash2 :size="13" /></button>
+                <button class="btn-icon btn-icon-primary" :title="$t('common.edit')" @click.stop="editMarker(m)"><Pencil :size="13" /></button>
+                <button class="btn-icon btn-icon-danger" :title="$t('common.delete')" @click.stop="remove(m.id)"><Trash2 :size="13" /></button>
               </td>
             </tr>
           </tbody>
         </table>
         <div v-else class="h-full flex flex-col items-center justify-center text-center text-[11px] text-muted-fg gap-1 py-8">
           <MapPin :size="22" class="opacity-50" />
-          <span>No markers yet. Click anywhere on the map to add one, or add them from a ride's map (middle-click or right-double-click).</span>
+          <span>{{ $t('markers.noMarkersYetClickAnywhere') }}</span>
         </div>
       </div>
     </div>
@@ -228,17 +230,17 @@ onUnmounted(() => { clearDraft(); pins.forEach(p => p.remove()); map?.remove(); 
       <!-- Discoverability hint (hidden while the editor is open). -->
       <div v-if="!editing"
         class="absolute bottom-3 left-1/2 -translate-x-1/2 z-[500] px-2.5 py-1 rounded-full bg-background/90 backdrop-blur-sm border border-border text-[11px] text-muted-fg shadow flex items-center gap-1.5 pointer-events-none">
-        <MapPin :size="12" /> Click the map to add a marker
+        <MapPin :size="12" /> {{ $t('markers.clickMapToAddMarker') }}
       </div>
 
       <!-- Editor -->
       <div v-if="editing"
         class="absolute top-3 left-1/2 -translate-x-1/2 z-[1000] w-72 max-w-[92%] bg-background/95 backdrop-blur-sm border border-border rounded-xl shadow-2xl p-3 space-y-2.5">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-semibold uppercase tracking-wide text-muted-fg">{{ isNew ? 'New marker · drag pin to adjust' : 'Marker' }}</span>
-          <button class="btn-icon" title="Close" @click="cancelEdit">✕</button>
+          <span class="text-[11px] font-semibold uppercase tracking-wide text-muted-fg">{{ isNew ? $t('markers.newMarkerDragPinTo') : $t('common.marker') }}</span>
+          <button class="btn-icon" :title="$t('common.close')" @click="cancelEdit">✕</button>
         </div>
-        <input v-model="editing.label" type="text" placeholder="Label"
+        <input v-model="editing.label" type="text" :placeholder="$t('markers.label')"
           class="w-full px-2 py-1.5 text-sm rounded-md border border-border bg-background text-foreground focus:outline-none focus:border-primary" />
         <div class="flex flex-wrap gap-1">
           <button v-for="c in categories" :key="c.key" type="button" :title="c.label"
@@ -246,14 +248,14 @@ onUnmounted(() => { clearDraft(); pins.forEach(p => p.remove()); map?.remove(); 
             :class="editing.category === c.key ? 'ring-2 ring-offset-1 ring-offset-background ring-foreground scale-110' : 'opacity-70 hover:opacity-100'"
             :style="{ background: c.color }" @click="editing.category = c.key" v-html="markerIconSvg(c)"></button>
         </div>
-        <textarea v-model="editing.description" rows="3" placeholder="Description…"
+        <textarea v-model="editing.description" rows="3" :placeholder="$t('markers.description')"
           class="w-full px-2 py-1.5 text-sm rounded-md border border-border bg-background text-foreground resize-none focus:outline-none focus:border-primary"></textarea>
         <div class="flex items-center justify-between pt-0.5">
           <div class="flex items-center gap-1.5">
-            <button v-if="!isNew" class="px-2 py-1 text-[11px] font-medium rounded border border-red-300 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors" @click="remove(editing.id)">Delete</button>
-            <button class="px-2 py-1 text-[11px] font-medium rounded border border-border text-muted-fg hover:text-foreground transition-colors" @click="cancelEdit">{{ isNew ? 'Cancel' : 'Close' }}</button>
+            <button v-if="!isNew" class="px-2 py-1 text-[11px] font-medium rounded border border-red-300 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors" @click="remove(editing.id)">{{ $t('common.delete') }}</button>
+            <button class="px-2 py-1 text-[11px] font-medium rounded border border-border text-muted-fg hover:text-foreground transition-colors" @click="cancelEdit">{{ isNew ? $t('common.cancel') : $t('common.close') }}</button>
           </div>
-          <button class="px-3 py-1 text-[11px] font-semibold rounded bg-primary text-white hover:opacity-90 transition-opacity" @click="save">{{ isNew ? 'Add marker' : 'Save' }}</button>
+          <button class="px-3 py-1 text-[11px] font-semibold rounded bg-primary text-white hover:opacity-90 transition-opacity" @click="save">{{ isNew ? $t('markers.addMarker') : $t('common.save') }}</button>
         </div>
       </div>
     </div>

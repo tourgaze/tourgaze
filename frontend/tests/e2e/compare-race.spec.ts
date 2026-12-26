@@ -176,3 +176,25 @@ test.describe('compare / race', () => {
     await expect(page.getByRole('button', { name: /^pause$/i })).toBeVisible()
   })
 })
+
+test('a ride recorded less often is not faster', async ({ page }) => {
+  // The same ride twice: a point every second, and one every 4 seconds.
+  const everySecond = genTrack(1201, 47.5).map((p, t) => ({ ...p, t }))
+  const every4 = everySecond.filter(p => p.t % 4 === 0)
+  await mockApi(page)
+  await page.route(`**/api/activities/${A}/track`, (r) => r.fulfill({ json: every4 }))
+  await page.route(`**/api/activities/${B}/track`, (r) => r.fulfill({ json: everySecond }))
+  await page.goto('/tours')
+  await page.getByText('Race Ride A').click()
+  await page.waitForSelector('.maplibregl-canvas', { timeout: 8000 })
+  await page.getByRole('button', { name: /^Compare/ }).click()
+  const row = page.locator('[data-compare-row]', { hasText: 'Race Ride B' })
+  await row.locator('input[type=checkbox]').check()
+  const gap = page.locator('[data-compare-row]').getByText('even')   // replaces the name while racing
+  await expect(gap).toBeVisible({ timeout: 8000 })
+
+  await page.getByRole('button', { name: /^play$/i }).click()
+  await page.waitForTimeout(1500)
+  await page.getByRole('button', { name: /^pause$/i }).click()
+  await expect(gap).toBeVisible()
+})

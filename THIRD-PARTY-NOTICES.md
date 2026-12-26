@@ -43,7 +43,7 @@ project's exact terms govern, those terms — not this summary — control.
 - **TanStack Query** (`@tanstack/vue-query`) — © Tanner Linsley — MIT License.
 - **Apache ECharts** (`echarts`) — © The Apache Software Foundation — Apache 2.0.
 - **MapLibre GL JS** (`maplibre-gl`) — © MapLibre contributors — BSD-3-Clause.
-- **Lucide** icons (`lucide-vue-next`) — ISC License.
+- **Lucide** icons (`@lucide/vue`) — ISC License.
 - **Tailwind CSS** — MIT License.
 - **Playwright** (dev/test) — © Microsoft — Apache License 2.0.
 

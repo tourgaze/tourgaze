@@ -5,6 +5,31 @@ All notable changes to TourGaze are documented here. Format loosely follows
 
 ## [Unreleased]
 
+## [1.7.0] — 2026-12-26
+
+### Added
+- **German and Kurdish interface** — TourGaze now follows the language of your browser: English, German or Kurdish (Kurmancî); pick another one in Settings → Language ([#4](https://github.com/tourgaze/tourgaze/issues/4)). Numbers, dates, weather, the built-in sports and event types and the map buttons follow it too. Not translated yet: messages from the server and the names of the built-in base maps. The language of place names stays a setting of its own.
+- **Kurdish and German are first drafts** — no native speaker has checked the Kurdish texts yet. Corrections are welcome on [Weblate](https://hosted.weblate.org/projects/tourgaze/app/), without any programming.
+- **Your language** — every language is one text file, without any programming; see [Translations](CONTRIBUTING.md#translations).
+- **User guide** — [importing, searching, tags, replay, statistics, backup and self-hosting](doc/README.md), with examples ([#3](https://github.com/tourgaze/tourgaze/issues/3)). The new **?** in the search field opens the page with all filters.
+
+### Fixed
+- **No ride opened after a big import (1.6.1 only)** — "Loading track…" for minutes, and much longer if a firewall blocks the map servers. Preloading map tiles used up all background threads, and tracks needed one of them. Tracks now have their own threads, and so does the preloading, which gives up quickly when a map server doesn't answer.
+- **Search understood only the last filter** — typing `sport:cycling year:2020` and pressing Enter found nothing, because only `year:2020` became a filter. Now everything you type counts, names in quotes work (`gear:"Race Bike"`, with suggestions while typing), and `event:` also finds events by the name shown in the app.
+- **Wrong numbers in the Stats tab** — every recorded point counted as one second, but most devices record only every few seconds. A ride of 2:50 h showed 46 minutes and 60 km/h. Moving time, average speed, heart-rate zones, training load, estimated power and best efforts now use the recorded time and leave pauses out. Climb was close to 0 m and VAM mostly missing; both are right now, and the steepest grade is measured over 100 m instead of a single noisy step. Nothing to do on your side: the numbers are worked out anew when you open a ride.
+- **Ghost race was unfair** — a ride recorded less often looked faster. All riders now run on the same riding time.
+- **Climb of KMZ/KML rides** — on import only a part was counted, for example 71 m instead of 249 m. Rides you already imported keep their old value.
+- **Skipped breaks** — while replaying, the note about a skipped break showed a wrong length. It now shows how long you really stood still.
+- **Watched folder ignored in Docker** — files in a folder mounted read-only (`:ro`), or belonging to another user, never reached the inbox, and there was no message. They are now imported.
+- **Profile lost when rebuilding from the ride files** — starting with a new, empty database overwrote `library.metadata.json`, so the rider profile and unused gear were gone before you could rebuild. An empty database no longer touches that file.
+- **Helm: ingress refused** — with only `ingress.hosts[0].host` set, as the README shows, Kubernetes refused the ingress because it had no path. The path is now `/` if you don't give one.
+- **Library export broke off** — if a ride existed as both `.fit` and `.gpx` under the same name, "Export" (Settings → Storage) stopped at the second one and left a damaged ZIP. Both now get their own name.
+
+### Changed
+- **Library updates** — Vue 3.5.48, Vite 8.4, maplibre-gl 6.23, VueUse 15, Tailwind 4.3.5; Garmin FIT SDK 21.223, metadata-extractor 2.22 (photo EXIF), jpx 4.0.2 (GPX), MapStruct 1.7. Importing, tracks and the API give the same results as before. `npm audit` reports nothing (Vite 8.3 had a critical advisory; it only concerned the development server, not the app).
+- **Icons** — `lucide-vue-next` was discontinued, now `@lucide/vue`, with many new icons to choose from. Brand logos (GitHub, YouTube, Facebook, …) are no longer part of the set; a tag that used one shows the standard tag icon.
+- **Building from source** needs Node 22.12 or newer (was 20). CI and releases use Node 24.
+
 ## [1.6.1] — 2026-12-26
 
 ### Fixed

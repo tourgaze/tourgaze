@@ -11,7 +11,8 @@ import { push } from 'notivue'
 import { getSports, createSport, updateSport, deleteSport, type Sport } from '@/api/client'
 import IconPicker from '@/components/IconPicker.vue'
 import DynamicIcon from '@/components/DynamicIcon.vue'
-import { Trash2, Plus, Eye, EyeOff } from 'lucide-vue-next'
+import { Trash2, Plus, Eye, EyeOff } from '@lucide/vue'
+import { tr } from '@/i18n'
 
 type Proposal = { key: string; name: string; icon: string }
 
@@ -48,17 +49,17 @@ const createMut = useMutation({
     icon: newIcon.value || undefined, color: newColor.value, enabled: true,
   } as Sport),
   onSuccess: () => { newName.value = ''; newKey.value = ''; newIcon.value = ''; refresh() },
-  onError: (e: any) => push.error(String(e?.message ?? '').includes('409') ? 'A sport with that name already exists' : 'Could not add sport'),
+  onError: (e: any) => push.error(String(e?.message ?? '').includes('409') ? tr('settings.sports.sportWithNameAlreadyExists') : tr('settings.sports.couldNotAddSport')),
 })
 const saveMut = useMutation({
   mutationFn: (s: Sport) => updateSport(s.id!, s),
   onSuccess: () => refresh(),
-  onError: () => push.error('Could not save'),
+  onError: () => push.error(tr('common.couldNotSave')),
 })
 const deleteMut = useMutation({
   mutationFn: (id: string) => deleteSport(id),
   onSuccess: () => refresh(),
-  onError: () => push.error('Could not delete'),
+  onError: () => push.error(tr('common.couldNotDelete')),
 })
 
 function toggleEnabled(s: Sport) { saveMut.mutate({ ...s, enabled: !s.enabled }) }
@@ -67,9 +68,7 @@ function toggleEnabled(s: Sport) { saveMut.mutate({ ...s, enabled: !s.enabled })
 <template>
   <div class="w-full space-y-4">
     <p class="text-[11px] text-muted-fg">
-      Seeded from the Garmin standard so it matches what your device reports.
-      Add the sports you do, hide the rest (hiding keeps old rides valid). The
-      icon shows on tours; the colour is for charts/grouping.
+      {{ $t('settings.sports.seededFromGarminStandardSo') }}
     </p>
 
     <!-- List -->
@@ -84,11 +83,11 @@ function toggleEnabled(s: Sport) { saveMut.mutate({ ...s, enabled: !s.enabled })
         <code class="text-[10px] text-muted-fg shrink-0">{{ s.key }}</code>
         <div class="w-36 shrink-0"><IconPicker :model-value="s.icon ?? ''" @update:model-value="saveMut.mutate({ ...s, icon: $event || undefined })" /></div>
         <input type="color" :value="s.color || '#64748b'" @change="saveMut.mutate({ ...s, color: ($event.target as HTMLInputElement).value })"
-          class="w-7 h-7 rounded border border-border bg-transparent cursor-pointer shrink-0" title="Colour" />
-        <button class="btn-icon shrink-0" :title="s.enabled ? 'Hide' : 'Show'" @click="toggleEnabled(s)">
+          class="w-7 h-7 rounded border border-border bg-transparent cursor-pointer shrink-0" :title="$t('common.color')" />
+        <button class="btn-icon shrink-0" :title="s.enabled ? $t('common.hide') : $t('common.show')" @click="toggleEnabled(s)">
           <component :is="s.enabled ? Eye : EyeOff" :size="14" />
         </button>
-        <button v-if="!s.builtin" class="btn-icon btn-icon-danger shrink-0" title="Delete"
+        <button v-if="!s.builtin" class="btn-icon btn-icon-danger shrink-0" :title="$t('common.delete')"
           @click="deleteMut.mutate(s.id!)"><Trash2 :size="14" /></button>
       </div>
     </div>
@@ -99,16 +98,16 @@ function toggleEnabled(s: Sport) { saveMut.mutate({ ...s, enabled: !s.enabled })
       <span class="inline-flex items-center justify-center w-6 h-6 rounded-full shrink-0 text-white" :style="{ background: newColor }">
         <DynamicIcon :name="newIcon" :size="13" />
       </span>
-      <input v-model="newName" required list="garmin-sport-hints" placeholder="New sport — start typing for Garmin hints…"
+      <input v-model="newName" required list="garmin-sport-hints" :placeholder="$t('settings.sports.newSportStartTypingFor')"
         class="flex-1 min-w-0 px-2 py-1.5 text-sm rounded border border-border bg-transparent focus:outline-none focus:border-primary" />
       <datalist id="garmin-sport-hints">
         <option v-for="h in hints" :key="h.key" :value="h.name" />
       </datalist>
       <div class="w-36 shrink-0"><IconPicker v-model="newIcon" /></div>
-      <input type="color" v-model="newColor" class="w-7 h-7 rounded border border-border bg-transparent cursor-pointer shrink-0" title="Colour" />
+      <input type="color" v-model="newColor" class="w-7 h-7 rounded border border-border bg-transparent cursor-pointer shrink-0" :title="$t('common.color')" />
       <button type="submit" :disabled="createMut.isPending.value || !newName.trim()"
         class="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium rounded bg-primary text-primary-fg hover:bg-primary/90 disabled:opacity-50 shrink-0">
-        <Plus :size="13" /> Add
+        <Plus :size="13" /> {{ $t('common.add') }}
       </button>
     </form>
   </div>

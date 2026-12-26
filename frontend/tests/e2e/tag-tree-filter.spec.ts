@@ -12,8 +12,9 @@ test('tag tree double-click filters the Tours list recursively', async ({ page, 
   const child = await mk('__e2e_child', parent.id)
 
   const acts = await (await request.get(`${API}/activities`)).json()
-  test.skip(acts.length < 1 || !acts[0].name, 'need at least one named activity')
-  const act = acts[0]
+  test.skip(!acts[2]?.name, 'needs 3 named activities')
+  // Every test that changes a ride uses its own one: they run in parallel.
+  const act = acts[2]
   const originalTagIds: string[] = act.tagIds ?? []
   // Tag the activity with the CHILD only.
   await request.patch(`${API}/activities/${act.id}`, { data: { tagIds: [child.id] } })

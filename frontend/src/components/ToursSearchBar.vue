@@ -9,10 +9,12 @@
  * facet under the caret, Backspace on an empty input to pop the last chip.
  */
 import { ref, computed, watch, nextTick } from 'vue'
-import { Search, X, Tag as TagIcon, Bike, Calendar, MapPin, Flag, Gauge } from 'lucide-vue-next'
+import { CircleQuestionMark, Search, X, Tag as TagIcon, Bike, Calendar, MapPin, Flag, Gauge } from '@lucide/vue'
 import { onClickOutside } from '@vueuse/core'
 import type { useTourSearch } from '@/composables/useTourSearch'
 import { useListNavigation } from '@/composables/useListNavigation'
+
+const HELP_URL = 'https://github.com/tourgaze/tourgaze/blob/main/doc/search.md'
 
 const props = defineProps<{ search: ReturnType<typeof useTourSearch> }>()
 const emit = defineEmits<{ focusResults: [] }>()
@@ -79,8 +81,8 @@ function onKeydown(e: KeyboardEvent) {
   }
   if (e.key === 'Enter') {
     e.preventDefault()
-    // No highlighted suggestion → commit whatever facet the caret is on.
-    if (!s.commitTrigger()) open.value = false
+    // No highlighted suggestion → commit all facets in the input.
+    if (!s.commitTyped()) open.value = false
     return
   }
   if (e.key === 'Escape') { open.value = false; activeIndex.value = -1 }
@@ -114,7 +116,7 @@ function chipIcon(field: string) {
       >
         <component :is="chipIcon(f.field)" :size="10" />
         <span class="truncate max-w-[160px]">{{ f.label }}</span>
-        <button class="hover:text-red-500" title="Remove filter" @click.stop="s.removeFilter(idx)">
+        <button class="hover:text-red-500" :title="$t('tours.removeFilter')" @click.stop="s.removeFilter(idx)">
           <X :size="10" />
         </button>
       </span>
@@ -123,7 +125,7 @@ function chipIcon(field: string) {
         ref="inputRef"
         v-model="s.query.value"
         type="text"
-        :placeholder="s.activeFilters.value.length ? 'and…' : 'Search — try sport:cycling year:2020 tag:climb event:puncture'"
+        :placeholder="s.activeFilters.value.length ? $t('tours.and') : $t('tours.searchTrySportCyclingYear')"
         class="flex-1 min-w-[120px] bg-transparent border-none outline-none py-0.5"
         autocomplete="off"
         spellcheck="false"
@@ -134,11 +136,15 @@ function chipIcon(field: string) {
       <button
         v-if="!s.isEmpty.value"
         class="text-muted-fg hover:text-foreground shrink-0"
-        title="Clear search"
+        :title="$t('tours.clearSearch')"
         @click.stop="s.clearAll(); open = false"
       >
         <X :size="12" />
       </button>
+      <a :href="HELP_URL" target="_blank" rel="noopener" class="text-muted-fg hover:text-foreground shrink-0"
+        :title="$t('tours.searchHelp')" :aria-label="$t('tours.searchHelp')" @click.stop>
+        <CircleQuestionMark :size="12" />
+      </a>
     </div>
 
     <!-- Autocomplete dropdown -->

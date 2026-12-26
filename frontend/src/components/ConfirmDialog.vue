@@ -13,8 +13,9 @@
  *   value and is disabled while blank. Focus goes to the field, Enter submits.
  */
 import { ref, watch, nextTick } from 'vue'
-import { AlertTriangle, LoaderCircle, X } from 'lucide-vue-next'
+import { AlertTriangle, LoaderCircle, X } from '@lucide/vue'
 import { useEscapeClose } from '@/composables/useEscapeClose'
+import { tr } from '@/i18n'
 
 const props = withDefaults(defineProps<{
   open: boolean
@@ -28,9 +29,9 @@ const props = withDefaults(defineProps<{
   inputPlaceholder?: string
   initialValue?: string
 }>(), {
-  title: 'Are you sure?',
+  title: tr('confirm.sureQuestion'),
   message: '',
-  confirmLabel: 'Delete',
+  confirmLabel: tr('common.delete'),
   busy: false,
   danger: true,
   input: false,
@@ -91,7 +92,7 @@ function submit() { if (canConfirm()) emit('confirm', inputValue.value.trim()) }
           <button ref="cancelBtn"
             class="px-3 py-1 text-xs font-medium rounded border border-border text-muted-fg hover:text-foreground disabled:opacity-50"
             :disabled="busy" @click="emit('cancel')">
-            Cancel
+            {{ $t('common.cancel') }}
           </button>
           <button class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded disabled:opacity-50"
             :class="danger ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-primary text-primary-fg hover:bg-primary/90'"

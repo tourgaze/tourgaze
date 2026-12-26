@@ -3,8 +3,10 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
 import { getActivities } from '@/api/client'
-import { fmtClock } from '@/lib/format'
-import { ArrowLeft, Swords } from 'lucide-vue-next'
+import { fmtClock, fmtNum } from '@/lib/format'
+import { ArrowLeft, Swords } from '@lucide/vue'
+import { tr } from '@/i18n'
+import { formatDate } from '@/i18n/dates'
 
 /**
  * Ride comparison detail — a side-by-side STATS sheet: the baseline ride (A,
@@ -25,23 +27,23 @@ const rideB = computed(() => activities.value?.find(x => x.id === props.b) ?? nu
 type Better = 'higher' | 'lower' | 'neutral'
 type Metric = { key: string; label: string; a: number | null; b: number | null; fmt: (v: number) => string; better: Better }
 
-const km = (v: number) => `${v.toFixed(2)} km`
+const km = (v: number) => `${fmtNum(v, 2)} km`
 const metres = (v: number) => `${Math.round(v)} m`
-const kmh = (v: number) => `${v.toFixed(1)} km/h`
+const kmh = (v: number) => `${fmtNum(v, 1)} km/h`
 const bpm = (v: number) => `${Math.round(v)} bpm`
 
 const metrics = computed<Metric[]>(() => {
   const A = rideA.value, B = rideB.value
   if (!A || !B) return []
   return ([
-    { key: 'distance', label: 'Distance',       a: A.distanceKm,    b: B.distanceKm,    fmt: km,       better: 'neutral' },
-    { key: 'moving',   label: 'Moving time',    a: A.movingTimeS,   b: B.movingTimeS,   fmt: fmtClock, better: 'lower' },
-    { key: 'elapsed',  label: 'Elapsed time',   a: A.durationS,     b: B.durationS,     fmt: fmtClock, better: 'lower' },
-    { key: 'elev',     label: 'Elevation gain', a: A.elevationGainM, b: B.elevationGainM, fmt: metres,  better: 'neutral' },
-    { key: 'avgspd',   label: 'Avg speed',      a: A.avgSpeedKmh,   b: B.avgSpeedKmh,   fmt: kmh,      better: 'higher' },
-    { key: 'maxspd',   label: 'Max speed',      a: A.maxSpeedKmh,   b: B.maxSpeedKmh,   fmt: kmh,      better: 'higher' },
-    { key: 'avghr',    label: 'Avg HR',         a: A.avgHr,         b: B.avgHr,         fmt: bpm,      better: 'neutral' },
-    { key: 'maxhr',    label: 'Max HR',         a: A.maxHr,         b: B.maxHr,         fmt: bpm,      better: 'neutral' },
+    { key: 'distance', label: tr('common.distance'),       a: A.distanceKm,    b: B.distanceKm,    fmt: km,       better: 'neutral' },
+    { key: 'moving',   label: tr('common.movingTime'),    a: A.movingTimeS,   b: B.movingTimeS,   fmt: fmtClock, better: 'lower' },
+    { key: 'elapsed',  label: tr('compare.elapsedTime'),   a: A.durationS,     b: B.durationS,     fmt: fmtClock, better: 'lower' },
+    { key: 'elev',     label: tr('compare.elevationGain'), a: A.elevationGainM, b: B.elevationGainM, fmt: metres,  better: 'neutral' },
+    { key: 'avgspd',   label: tr('common.avgSpeed'),      a: A.avgSpeedKmh,   b: B.avgSpeedKmh,   fmt: kmh,      better: 'higher' },
+    { key: 'maxspd',   label: tr('common.maxSpeed'),      a: A.maxSpeedKmh,   b: B.maxSpeedKmh,   fmt: kmh,      better: 'higher' },
+    { key: 'avghr',    label: tr('common.avgHr'),         a: A.avgHr,         b: B.avgHr,         fmt: bpm,      better: 'neutral' },
+    { key: 'maxhr',    label: tr('common.maxHr'),         a: A.maxHr,         b: B.maxHr,         fmt: bpm,      better: 'neutral' },
   ] as Metric[]).filter(m => m.a != null || m.b != null)
 })
 
@@ -70,7 +72,7 @@ function deltaClass(m: Metric): string {
 }
 
 function rideDate(iso?: string | null): string {
-  return iso ? new Date(iso).toLocaleDateString(undefined, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' }) : '—'
+  return iso ? formatDate(iso, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' }) : '—'
 }
 </script>
 
@@ -80,25 +82,25 @@ function rideDate(iso?: string | null): string {
       <!-- Header -->
       <div class="flex items-center gap-2 mb-4">
         <button class="inline-flex items-center gap-1 border border-border rounded-lg px-2.5 py-1.5 text-[12px] font-medium hover:bg-muted/40"
-          @click="router.back()"><ArrowLeft :size="14" /> Back</button>
-        <h1 class="text-sm font-semibold flex items-center gap-1.5 ml-1"><Swords :size="15" class="text-primary" /> Ride comparison</h1>
+          @click="router.back()"><ArrowLeft :size="14" /> {{ $t('common.back') }}</button>
+        <h1 class="text-sm font-semibold flex items-center gap-1.5 ml-1"><Swords :size="15" class="text-primary" /> {{ $t('compare.rideComparison') }}</h1>
       </div>
 
-      <div v-if="isLoading" class="text-center text-sm text-muted-fg py-20">Loading…</div>
+      <div v-if="isLoading" class="text-center text-sm text-muted-fg py-20">{{ $t('common.loading') }}</div>
       <div v-else-if="!rideA || !rideB" class="text-center text-sm text-muted-fg py-20">
-        One of these rides could not be found.
+        {{ $t('compare.oneOfTheseRidesCould') }}
       </div>
 
       <template v-else>
         <!-- Ride header cards -->
         <div class="grid grid-cols-2 gap-3 mb-5">
           <div class="rounded-xl border border-border bg-muted/10 p-3" :style="{ borderTopColor: COLOR_A, borderTopWidth: '3px' }">
-            <div class="text-[10px] font-semibold uppercase tracking-wide" :style="{ color: COLOR_A }">Baseline</div>
+            <div class="text-[10px] font-semibold uppercase tracking-wide" :style="{ color: COLOR_A }">{{ $t('compare.baseline') }}</div>
             <div class="text-[13px] font-medium text-foreground truncate" :title="rideA.name">{{ rideA.name }}</div>
             <div class="text-[11px] text-muted-fg">{{ rideDate(rideA.startTime) }}</div>
           </div>
           <div class="rounded-xl border border-border bg-muted/10 p-3" :style="{ borderTopColor: COLOR_B, borderTopWidth: '3px' }">
-            <div class="text-[10px] font-semibold uppercase tracking-wide" :style="{ color: COLOR_B }">Compare</div>
+            <div class="text-[10px] font-semibold uppercase tracking-wide" :style="{ color: COLOR_B }">{{ $t('common.compare') }}</div>
             <div class="text-[13px] font-medium text-foreground truncate" :title="rideB.name">{{ rideB.name }}</div>
             <div class="text-[11px] text-muted-fg">{{ rideDate(rideB.startTime) }}</div>
           </div>

@@ -4,11 +4,11 @@
 //
 // Most places render the icon as a Vue component (IconPicker / DynamicIcon), but
 // the map replay cursor is a plain DOM marker that needs an inline SVG *string*.
-// lucide-vue-next doesn't expose raw path data, so we render the component into a
+// @lucide/vue doesn't expose raw path data, so we render the component into a
 // detached element once and read its SVG markup.
 
 import { h, render } from 'vue'
-import * as LucideIcons from 'lucide-vue-next'
+import * as LucideIcons from '@lucide/vue'
 
 // Back-compat: older gear records stored a tiny curated key, not a Lucide name.
 const LEGACY: Record<string, string> = {

@@ -139,13 +139,13 @@ public class ActivityController {
 	 * Stream a pre-gzipped track cache. Serves the compressed bytes as-is with
 	 * {@code Content-Encoding: gzip} when the client accepts gzip (every browser
 	 * does), else transparently inflates for the rare client that doesn't. Adds a
-	 * strong ETag (cache size + mtime) with a long-lived, private Cache-Control so
-	 * a revisit re-fetches nothing — a track never changes for an id, and a
-	 * re-import rewrites the cache, bumping the mtime and thus the ETag.
+	 * strong ETag (cache size + mtime). The app asks with it on every visit and gets
+	 * a 304 as long as the file is the same; a re-import or a new version of
+	 * TourGaze rewrites the cache, bumping the mtime and thus the ETag.
 	 */
 	private ResponseEntity<StreamingResponseBody> streamCache(Path gz, HttpServletRequest request) throws IOException {
 		String etag = "\"" + Files.size(gz) + "-" + Files.getLastModifiedTime(gz).toMillis() + "\"";
-		CacheControl cc = CacheControl.maxAge(365, TimeUnit.DAYS).cachePrivate();
+		CacheControl cc = CacheControl.noCache().cachePrivate();
 		if (etag.equals(request.getHeader(HttpHeaders.IF_NONE_MATCH))) {
 			return ResponseEntity.status(HttpStatus.NOT_MODIFIED).eTag(etag).cacheControl(cc).build();
 		}

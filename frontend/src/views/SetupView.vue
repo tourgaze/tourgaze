@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { UserPlus, AlertCircle } from 'lucide-vue-next'
+import { UserPlus, AlertCircle } from '@lucide/vue'
 import { createUser, getUsers, saveSetting } from '@/api/client'
+import { tr } from '@/i18n'
+import RichText from '@/components/RichText.vue'
 
 /** Browser's IANA timezone (e.g. "Europe/Berlin", "America/New_York"), used as a
  *  sensible first-run default. Falls back to Europe/Berlin if unavailable. */
@@ -53,7 +55,7 @@ async function submit() {
     try { await saveSetting('app.timezone', detectTimezone()) } catch { /* ignore */ }
     router.replace('/')
   } catch (e: any) {
-    errorMsg.value = e?.message ?? 'Could not create profile'
+    errorMsg.value = e?.message ?? tr('setup.couldNotCreateProfile')
   } finally {
     submitting.value = false
   }
@@ -70,8 +72,8 @@ async function submit() {
         <div class="mx-auto w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-950 flex items-center justify-center">
           <UserPlus :size="22" class="text-emerald-500" />
         </div>
-        <h1 class="text-lg font-semibold">Set up your profile</h1>
-        <p class="text-xs text-muted-fg">Used for HR zones and per-activity stats. Everything is optional except a name.</p>
+        <h1 class="text-lg font-semibold">{{ $t('setup.setUpProfile') }}</h1>
+        <p class="text-xs text-muted-fg">{{ $t('setup.usedForHrZonesAnd') }}</p>
       </div>
 
       <div v-if="errorMsg" class="flex items-start gap-2 text-xs text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 rounded-md px-3 py-2">
@@ -80,56 +82,56 @@ async function submit() {
       </div>
 
       <label class="block text-sm">
-        <span class="text-xs font-medium text-muted-fg">Username *</span>
+        <span class="text-xs font-medium text-muted-fg">{{ $t('setup.username') }}</span>
         <input v-model="username" type="text" required autofocus
           class="mt-1 block w-full rounded-md border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
       </label>
 
       <label class="block text-sm">
-        <span class="text-xs font-medium text-muted-fg">Display name</span>
+        <span class="text-xs font-medium text-muted-fg">{{ $t('common.displayName') }}</span>
         <input v-model="displayName" type="text"
           class="mt-1 block w-full rounded-md border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
       </label>
 
       <div class="grid grid-cols-2 gap-3">
         <label class="block text-sm">
-          <span class="text-xs font-medium text-muted-fg">Date of birth</span>
+          <span class="text-xs font-medium text-muted-fg">{{ $t('common.dateOfBirth') }}</span>
           <input v-model="dateOfBirth" type="date"
             class="mt-1 block w-full rounded-md border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
         </label>
         <label class="block text-sm">
-          <span class="text-xs font-medium text-muted-fg">Gender</span>
+          <span class="text-xs font-medium text-muted-fg">{{ $t('common.gender') }}</span>
           <select v-model="gender"
             class="mt-1 block w-full rounded-md border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none">
             <option value="">—</option>
-            <option value="male">Male</option>
-            <option value="female">Female</option>
-            <option value="other">Other</option>
+            <option value="male">{{ $t('common.male') }}</option>
+            <option value="female">{{ $t('common.female') }}</option>
+            <option value="other">{{ $t('common.otherGender') }}</option>
           </select>
         </label>
       </div>
 
       <div class="grid grid-cols-2 gap-3">
         <label class="block text-sm">
-          <span class="text-xs font-medium text-muted-fg">Height (cm)</span>
+          <span class="text-xs font-medium text-muted-fg">{{ $t('common.heightCm') }}</span>
           <input v-model.number="heightCm" type="number" min="50" max="250"
             class="mt-1 block w-full rounded-md border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
         </label>
         <label class="block text-sm">
-          <span class="text-xs font-medium text-muted-fg">Weight (kg)</span>
+          <span class="text-xs font-medium text-muted-fg">{{ $t('common.weightKg') }}</span>
           <input v-model.number="weightKg" type="number" step="0.1" min="20" max="300"
             class="mt-1 block w-full rounded-md border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
         </label>
       </div>
 
       <p class="text-[11px] text-muted-fg text-center">
-        Max HR is auto-computed from your age + gender (Tanaka / Gulati). You can override it any time in <strong>Settings → Profile</strong>.
+        <RichText :text="$t('setup.maxHrHint')" />
       </p>
 
       <button type="submit" :disabled="submitting || !username"
         class="w-full inline-flex items-center justify-center gap-2 rounded-md bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-medium px-3 py-2 transition-colors">
         <UserPlus :size="14" />
-        {{ submitting ? 'Saving…' : 'Create profile' }}
+        {{ submitting ? $t('common.saving') : $t('setup.createProfile') }}
       </button>
     </form>
   </div>

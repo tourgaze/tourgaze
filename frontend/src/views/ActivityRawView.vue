@@ -4,13 +4,14 @@ import { useRoute, useRouter } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
 import { useVirtualList } from '@vueuse/core'
 import { getActivities, getRawTrack, type RawTrack } from '@/api/client'
-import { fmtDuration } from '@/lib/format'
+import { fmtDuration, fmtNum } from '@/lib/format'
 import { use } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import { LineChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent, AxisPointerComponent } from 'echarts/components'
 import VChart from 'vue-echarts'
-import { ArrowLeft, Gauge, LineChart as LineChartIcon, Table as TableIcon } from 'lucide-vue-next'
+import { ArrowLeft, Gauge, LineChart as LineChartIcon, Table as TableIcon } from '@lucide/vue'
+import { formatLocale, tr } from '@/i18n'
 
 // Raw per-point channels for one ride — the "all the data" page. The primary
 // source is the reduced ride sidecar (same one the detail chart renders); a
@@ -36,7 +37,7 @@ const { data: raw, isFetching, isError } = useQuery({
   staleTime: 5 * 60 * 1000,
 })
 
-const fmt = (v: number, digits = 0) => v.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })
+const fmt = (v: number, digits = 0) => v.toLocaleString(formatLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits })
 const cell = (v: number | null | undefined, digits = 0) => (v == null ? '—' : fmt(v, digits))
 
 // Elevation gain/loss derived from the actual altitude samples — used as a
@@ -64,8 +65,8 @@ const tiles = computed<Tile[]>(() => {
   const a = activity.value
   if (!a) return []
   const t: Tile[] = []
-  if (a.distanceKm != null) t.push({ label: 'Distance', val: `${a.distanceKm.toFixed(1)} km` })
-  if (a.movingTimeS != null) t.push({ label: 'Moving', val: fmtDuration(a.movingTimeS), sub: a.durationS != null ? `of ${fmtDuration(a.durationS)}` : undefined })
+  if (a.distanceKm != null) t.push({ label: tr('common.distance'), val: `${fmtNum(a.distanceKm, 1)} km` })
+  if (a.movingTimeS != null) t.push({ label: tr('common.moving'), val: fmtDuration(a.movingTimeS), sub: a.durationS != null ? tr('raw.ofTotal', { time: fmtDuration(a.durationS) }) : undefined })
   // Prefer stored gain+loss; if loss is missing (older rides), fall back to a
   // consistent derived pair rather than showing ↓ 0 next to a real climb.
   let gain = a.elevationGainM, loss = a.elevationLossM
@@ -74,21 +75,21 @@ const tiles = computed<Tile[]>(() => {
     loss = derivedElev.value.loss
   }
   if (gain != null || loss != null)
-    t.push({ label: 'Elevation', val: `↑ ${Math.round(gain ?? 0)} m`, sub: `↓ ${Math.round(loss ?? 0)} m` })
-  if (a.calories != null) t.push({ label: 'Calories', val: `${a.calories.toLocaleString()} kcal` })
+    t.push({ label: tr('common.elevationTotal'), val: `↑ ${Math.round(gain ?? 0)} m`, sub: `↓ ${Math.round(loss ?? 0)} m` })
+  if (a.calories != null) t.push({ label: tr('raw.calories'), val: `${a.calories.toLocaleString(formatLocale)} kcal` })
   if (a.avgPowerW != null && a.movingTimeS != null)
-    t.push({ label: 'Work', val: `${Math.round(a.avgPowerW * a.movingTimeS / 1000).toLocaleString()} kJ` })
-  if (a.avgHr != null) t.push({ label: 'Heart rate', val: `${a.avgHr} avg`, sub: a.maxHr != null ? `${a.maxHr} max bpm` : undefined })
-  if (a.avgPowerW != null) t.push({ label: 'Power', val: `${a.avgPowerW} avg`, sub: a.maxPowerW != null ? `${a.maxPowerW} max W` : undefined })
-  if (a.avgSpeedKmh != null) t.push({ label: 'Speed', val: `${a.avgSpeedKmh.toFixed(1)} avg`, sub: a.maxSpeedKmh != null ? `${a.maxSpeedKmh.toFixed(1)} max km/h` : undefined })
-  if (a.avgCadence != null) t.push({ label: 'Cadence', val: `${a.avgCadence} avg`, sub: a.maxCadence != null ? `${a.maxCadence} max rpm` : undefined })
+    t.push({ label: tr('common.work'), val: `${Math.round(a.avgPowerW * a.movingTimeS / 1000).toLocaleString(formatLocale)} kJ` })
+  if (a.avgHr != null) t.push({ label: tr('common.heartRate'), val: tr('raw.avgOf', { value: a.avgHr }), sub: a.maxHr != null ? tr('raw.maxOf', { value: `${a.maxHr} bpm` }) : undefined })
+  if (a.avgPowerW != null) t.push({ label: tr('common.power'), val: tr('raw.avgOf', { value: a.avgPowerW }), sub: a.maxPowerW != null ? tr('raw.maxOf', { value: `${a.maxPowerW} W` }) : undefined })
+  if (a.avgSpeedKmh != null) t.push({ label: tr('common.speed'), val: tr('raw.avgOf', { value: fmtNum(a.avgSpeedKmh, 1) }), sub: a.maxSpeedKmh != null ? tr('raw.maxOf', { value: `${fmtNum(a.maxSpeedKmh, 1)} km/h` }) : undefined })
+  if (a.avgCadence != null) t.push({ label: tr('common.cadence'), val: tr('raw.avgOf', { value: a.avgCadence }), sub: a.maxCadence != null ? tr('raw.maxOf', { value: `${a.maxCadence} rpm` }) : undefined })
   return t
 })
 
 const SENSOR_LABEL: Record<string, string> = {
-  hr: 'Heart rate', cadence: 'Cadence', power: 'Power', speed: 'Speed',
-  altitude: 'Altitude', temperature: 'Temperature', barometer: 'Barometer',
-  radar: 'Radar', gps: 'GPS',
+  hr: tr('common.heartRate'), cadence: tr('common.cadence'), power: tr('common.power'), speed: tr('common.speed'),
+  altitude: tr('raw.altitude'), temperature: tr('raw.temperature'), barometer: tr('raw.barometer'),
+  radar: tr('raw.radar'), gps: 'GPS',
 }
 
 // ── Per-channel chart series (Charts view) ──────────────────────────────────
@@ -101,11 +102,11 @@ type Channel = {
   digits?: number
 }
 const CHANNELS: Channel[] = [
-  { key: 'alt', label: 'Elevation', unit: 'm', color: '#10b981', values: r => r.alt },
-  { key: 'hr', label: 'Heart rate', unit: 'bpm', color: '#ef4444', values: r => r.hr },
-  { key: 'speed', label: 'Speed', unit: 'km/h', color: '#3b82f6', values: r => r.speed?.map(v => (v == null ? null : v * 3.6)), digits: 1 },
-  { key: 'cadence', label: 'Cadence', unit: 'rpm', color: '#a855f7', values: r => r.cadence },
-  { key: 'power', label: 'Power', unit: 'W', color: '#f59e0b', values: r => r.power },
+  { key: 'alt', label: tr('common.elevation'), unit: 'm', color: '#10b981', values: r => r.alt },
+  { key: 'hr', label: tr('common.heartRate'), unit: 'bpm', color: '#ef4444', values: r => r.hr },
+  { key: 'speed', label: tr('common.speed'), unit: 'km/h', color: '#3b82f6', values: r => r.speed?.map(v => (v == null ? null : v * 3.6)), digits: 1 },
+  { key: 'cadence', label: tr('common.cadence'), unit: 'rpm', color: '#a855f7', values: r => r.cadence },
+  { key: 'power', label: tr('common.power'), unit: 'W', color: '#f59e0b', values: r => r.power },
 ]
 
 type Series = { ch: Channel; data: (number | null)[]; min: number; avg: number; max: number }
@@ -166,13 +167,13 @@ function chartOption(s: Series) {
 type Col = { key: string; label: string; w: number; cell: (r: RawTrack, i: number) => string }
 const ALL_COLS: Col[] = [
   { key: 'i', label: '#', w: 60, cell: (_r, i) => String(i + 1) },
-  { key: 'alt', label: 'Alt m', w: 66, cell: (r, i) => cell(r.alt?.[i], 0) },
-  { key: 'hr', label: 'HR', w: 54, cell: (r, i) => cell(r.hr?.[i], 0) },
+  { key: 'alt', label: tr('raw.altM'), w: 66, cell: (r, i) => cell(r.alt?.[i], 0) },
+  { key: 'hr', label: tr('common.hr'), w: 54, cell: (r, i) => cell(r.hr?.[i], 0) },
   { key: 'speed', label: 'km/h', w: 64, cell: (r, i) => cell(r.speed?.[i] != null ? r.speed[i]! * 3.6 : null, 1) },
-  { key: 'cadence', label: 'Cad', w: 54, cell: (r, i) => cell(r.cadence?.[i], 0) },
+  { key: 'cadence', label: tr('raw.cad'), w: 54, cell: (r, i) => cell(r.cadence?.[i], 0) },
   { key: 'power', label: 'W', w: 54, cell: (r, i) => cell(r.power?.[i], 0) },
-  { key: 'lat', label: 'Lat', w: 92, cell: (r, i) => cell(r.lat?.[i], 5) },
-  { key: 'lon', label: 'Lon', w: 92, cell: (r, i) => cell(r.lon?.[i], 5) },
+  { key: 'lat', label: tr('raw.lat'), w: 92, cell: (r, i) => cell(r.lat?.[i], 5) },
+  { key: 'lon', label: tr('raw.lon'), w: 92, cell: (r, i) => cell(r.lon?.[i], 5) },
 ]
 const tableColumns = computed<Col[]>(() => {
   const r = raw.value
@@ -199,9 +200,9 @@ const { list: vRows, containerProps, wrapperProps } = useVirtualList(rowIndices,
   <div class="h-full flex flex-col overflow-hidden">
     <!-- Header — mirrors ActivityDetailView's bar so the two pages feel like one. -->
     <div class="flex items-center gap-2 px-3 py-1.5 border-b border-border bg-background shrink-0">
-      <button class="btn-icon" title="Back to ride" @click="router.push(`/tour/${activityId}`)"><ArrowLeft :size="14" /></button>
+      <button class="btn-icon" :title="$t('raw.backToRide')" @click="router.push(`/tour/${activityId}`)"><ArrowLeft :size="14" /></button>
       <Gauge :size="13" class="text-primary shrink-0" />
-      <span class="text-[12px] font-semibold truncate">Raw data</span>
+      <span class="text-[12px] font-semibold truncate">{{ $t('raw.rawData') }}</span>
       <span v-if="activity" class="text-[11px] text-muted-fg truncate">· {{ activity.name }}</span>
       <span class="flex-1" />
       <!-- Charts / Table switch -->
@@ -211,23 +212,23 @@ const { list: vRows, containerProps, wrapperProps } = useVirtualList(rowIndices,
           :class="viewMode === 'charts' ? 'bg-primary/15 text-primary' : 'text-muted-fg hover:bg-muted/40'"
           @click="viewMode = 'charts'"
         >
-          <LineChartIcon :size="11" /> Charts
+          <LineChartIcon :size="11" /> {{ $t('raw.charts') }}
         </button>
         <button
           class="inline-flex items-center gap-1 px-2 py-0.5 border-l border-border transition-colors"
           :class="viewMode === 'table' ? 'bg-primary/15 text-primary' : 'text-muted-fg hover:bg-muted/40'"
           @click="viewMode = 'table'"
         >
-          <TableIcon :size="11" /> Table
+          <TableIcon :size="11" /> {{ $t('raw.table') }}
         </button>
       </div>
-      <span v-if="raw" class="text-[10px] text-muted-fg font-mono tabular-nums">{{ raw?.count?.toLocaleString() }} pts</span>
+      <span v-if="raw" class="text-[10px] text-muted-fg font-mono tabular-nums">{{ $t('raw.points', { n: raw?.count?.toLocaleString(formatLocale) }) }}</span>
       <label
         class="flex items-center gap-1 text-[10px] text-muted-fg cursor-pointer select-none"
-        title="Reduced = the LTTB ride sidecar (primary source). Full = the complete per-point track."
+        :title="$t('raw.reducedLttbRideSidecarPrimary')"
       >
         <input type="checkbox" v-model="fullRes" class="accent-primary" />
-        <span>Full resolution</span>
+        <span>{{ $t('raw.fullResolution') }}</span>
       </label>
     </div>
 
@@ -245,7 +246,7 @@ const { list: vRows, containerProps, wrapperProps } = useVirtualList(rowIndices,
         </div>
       </div>
       <div v-if="activity?.sensors?.length" class="flex flex-wrap items-center gap-1 mt-2">
-        <span class="text-[9px] uppercase tracking-wide text-muted-fg mr-1">Sensors</span>
+        <span class="text-[9px] uppercase tracking-wide text-muted-fg mr-1">{{ $t('common.sensors') }}</span>
         <span
           v-for="s in activity.sensors"
           :key="s"
@@ -256,10 +257,10 @@ const { list: vRows, containerProps, wrapperProps } = useVirtualList(rowIndices,
 
     <!-- Content -->
     <div class="flex-1 min-h-0">
-      <div v-if="isFetching && !raw" class="text-sm text-muted-fg opacity-60 select-none p-6 text-center">Loading raw data…</div>
-      <div v-else-if="isError" class="text-sm text-red-400 p-6 text-center">Could not load raw data.</div>
+      <div v-if="isFetching && !raw" class="text-sm text-muted-fg opacity-60 select-none p-6 text-center">{{ $t('raw.loadingRawData') }}</div>
+      <div v-else-if="isError" class="text-sm text-red-400 p-6 text-center">{{ $t('raw.couldNotLoadRawData') }}</div>
       <div v-else-if="!series.length" class="text-sm text-muted-fg opacity-60 select-none p-6 text-center">
-        This ride carries no charted sensor channels.
+        {{ $t('raw.rideCarriesNoChartedSensor') }}
       </div>
 
       <!-- Charts -->
@@ -272,7 +273,7 @@ const { list: vRows, containerProps, wrapperProps } = useVirtualList(rowIndices,
               <span class="text-[10px] text-muted-fg">{{ s.ch.unit }}</span>
               <span class="flex-1" />
               <span class="text-[10px] text-muted-fg font-mono tabular-nums">
-                min {{ fmt(s.min, s.ch.digits ?? 0) }} · avg {{ fmt(s.avg, s.ch.digits ?? 0) }} · max {{ fmt(s.max, s.ch.digits ?? 0) }}
+                {{ $t('raw.minAvgMax', { min: fmt(s.min, s.ch.digits ?? 0), avg: fmt(s.avg, s.ch.digits ?? 0), max: fmt(s.max, s.ch.digits ?? 0) }) }}
               </span>
             </div>
             <div class="h-40">

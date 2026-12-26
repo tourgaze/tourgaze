@@ -3,7 +3,8 @@ import { ref } from 'vue'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { push } from 'notivue'
 import { getUsers, createUser, updateUser, deleteUser, type User } from '@/api/client'
-import { Trash2, Pencil, Check, X } from 'lucide-vue-next'
+import { Trash2, Pencil, Check, X } from '@lucide/vue'
+import { tr } from '@/i18n'
 
 const qc = useQueryClient()
 const { data: users, isPending } = useQuery({ queryKey: ['users'], queryFn: getUsers })
@@ -15,11 +16,11 @@ const createMut = useMutation({
   mutationFn: () => createUser({ username: newUsername.value, displayName: newDisplayName.value } as any),
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: ['users'] })
-    push.success({ title: 'User created' })
+    push.success({ title: tr('settings.users.userCreated') })
     newUsername.value = ''
     newDisplayName.value = ''
   },
-  onError: () => push.error('Failed to create user'),
+  onError: () => push.error(tr('settings.users.failedToCreateUser')),
 })
 
 // ── Inline edit (username + display name; profile fields live in Profile) ─────
@@ -47,16 +48,16 @@ const updateMut = useMutation({
   },
   onSuccess: () => {
     qc.invalidateQueries({ queryKey: ['users'] })
-    push.success({ title: 'User updated' })
+    push.success({ title: tr('settings.users.userUpdated') })
     editingId.value = null
   },
-  onError: () => push.error('Failed to update user'),
+  onError: () => push.error(tr('settings.users.failedToUpdateUser')),
 })
 
 const deleteMut = useMutation({
   mutationFn: (id: string) => deleteUser(id),
-  onSuccess: () => { qc.invalidateQueries({ queryKey: ['users'] }); push.success({ title: 'User deleted' }) },
-  onError: () => push.error('Failed to delete user'),
+  onSuccess: () => { qc.invalidateQueries({ queryKey: ['users'] }); push.success({ title: tr('settings.users.userDeleted') }) },
+  onError: () => push.error(tr('settings.users.failedToDeleteUser')),
 })
 </script>
 
@@ -74,27 +75,27 @@ const deleteMut = useMutation({
             <div class="text-[11px] text-muted-fg truncate">@{{ u.username }}</div>
           </div>
           <div class="flex items-center gap-0.5 shrink-0">
-            <button class="btn-icon" title="Edit" @click="startEdit(u)"><Pencil :size="14" /></button>
-            <button class="btn-icon btn-icon-danger" title="Delete" @click="deleteMut.mutate(u.id!)"><Trash2 :size="14" /></button>
+            <button class="btn-icon" :title="$t('common.edit')" @click="startEdit(u)"><Pencil :size="14" /></button>
+            <button class="btn-icon btn-icon-danger" :title="$t('common.delete')" @click="deleteMut.mutate(u.id!)"><Trash2 :size="14" /></button>
           </div>
         </div>
 
         <!-- Edit row -->
         <form v-else class="space-y-2" @submit.prevent="updateMut.mutate()">
           <div class="grid grid-cols-2 gap-2">
-            <input v-model="editUsername" required placeholder="username"
+            <input v-model="editUsername" required :placeholder="$t('settings.users.username')"
               class="px-2.5 py-1.5 text-sm rounded border border-border bg-background focus:outline-none focus:border-primary" />
-            <input v-model="editDisplayName" placeholder="Display name"
+            <input v-model="editDisplayName" :placeholder="$t('common.displayName')"
               class="px-2.5 py-1.5 text-sm rounded border border-border bg-background focus:outline-none focus:border-primary" />
           </div>
           <div class="flex items-center gap-1.5">
             <button type="submit" :disabled="updateMut.isPending.value || !editUsername.trim()"
               class="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium rounded bg-primary text-primary-fg hover:bg-primary/90 disabled:opacity-50">
-              <Check :size="13" /> Save
+              <Check :size="13" /> {{ $t('common.save') }}
             </button>
             <button type="button" class="inline-flex items-center gap-1 px-3 py-1.5 text-sm rounded border border-border text-muted-fg hover:text-foreground"
               @click="cancelEdit">
-              <X :size="13" /> Cancel
+              <X :size="13" /> {{ $t('common.cancel') }}
             </button>
           </div>
         </form>
@@ -102,16 +103,16 @@ const deleteMut = useMutation({
     </div>
 
     <form @submit.prevent="createMut.mutate()" class="p-4 border border-border bg-background rounded space-y-2">
-      <h3 class="font-medium text-sm">Add user</h3>
+      <h3 class="font-medium text-sm">{{ $t('settings.users.addUser') }}</h3>
       <div class="grid grid-cols-2 gap-3">
-        <input v-model="newUsername" required placeholder="username"
+        <input v-model="newUsername" required :placeholder="$t('settings.users.username')"
           class="px-3 py-1.5 text-sm rounded border border-border bg-transparent focus:outline-none focus:border-primary" />
-        <input v-model="newDisplayName" placeholder="Display name"
+        <input v-model="newDisplayName" :placeholder="$t('common.displayName')"
           class="px-3 py-1.5 text-sm rounded border border-border bg-transparent focus:outline-none focus:border-primary" />
       </div>
       <button type="submit" :disabled="createMut.isPending.value || !newUsername"
         class="px-4 py-1.5 bg-primary text-primary-fg text-sm font-medium rounded hover:bg-primary/90 disabled:opacity-50">
-        Create
+        {{ $t('settings.users.create') }}
       </button>
     </form>
   </div>

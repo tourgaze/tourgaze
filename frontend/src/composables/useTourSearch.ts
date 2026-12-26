@@ -8,6 +8,8 @@ import type { ActivitySummary, EventType, Tag } from '@/api/client'
  * This composable parses the query into typed filter chips + free text and
  * exposes a `matches()` predicate the view runs over every activity.
  *
+ * The user guide is doc/search.md; useTourSearch.spec.ts checks its examples.
+ *
  * Mini-language:
  *   title:mallo            ride-title substring (case-insensitive, name only)
  *   sport:cycling          field equality (case-insensitive)
@@ -46,7 +48,7 @@ interface FieldDef {
   num?: (a: ActivitySummary) => number | null | undefined
 }
 
-const FIELDS: FieldDef[] = [
+export const FIELDS: FieldDef[] = [
   { key: 'title', aliases: ['title', 'name'], kind: 'text' },
   { key: 'sport', aliases: ['sport', 'activity'], kind: 'enum' },
   { key: 'year', aliases: ['year'], kind: 'year' },
@@ -114,13 +116,13 @@ function chipLabel(aliasOrKey: string, op: Op, value: string, value2?: string): 
 
 /**
  * Tokenize a raw query string into committed filters + leftover free-text
- * words. Used to load a saved preset back into the bar.
+ * words: what the user typed (on Enter), or a saved preset.
  */
-function tokenize(input: string): { filters: TourFilter[]; freeText: string } {
+export function tokenize(input: string): { filters: TourFilter[]; freeText: string } {
   const filters: TourFilter[] = []
   const free: string[] = []
-  // key:"quoted value" | key:value | "quoted" | bareword
-  const re = /(\w+):"([^"]*)"|(\w+):(\S+)|"([^"]*)"|(\S+)/g
+  // key:"quoted value" | key:value | "quoted" | bareword; the last quote may still be open
+  const re = /(\w+):"([^"]*)(?:"|$)|(\w+):(\S+)|"([^"]*)(?:"|$)|(\S+)/g
   let m: RegExpExecArray | null
   while ((m = re.exec(input)) !== null) {
     const key = (m[1] ?? m[3])?.toLowerCase()
@@ -202,6 +204,10 @@ export function useTourSearch(sources: TourSearchSources) {
     return m
   })
 
+  // WEATHER_RAIN → "rainfall": the suggestions offer event types by name, too.
+  const eventNames = computed(() =>
+    new Map((sources.eventTypes?.value ?? []).map(t => [t.key ?? '', (t.name ?? '').toLowerCase()])))
+
   function withDescendants(ids: string[]): Set<string> {
     const out = new Set<string>()
     const stack = [...ids]
@@ -240,11 +246,13 @@ export function useTourSearch(sources: TourSearchSources) {
         // Substring, case-insensitive — `gear:endurace` matches "Canyon Endurace".
         return (a.gearName ?? '').toLowerCase().includes(f.value.toLowerCase())
       case 'event': {
-        // Substring over both the event type and its display label, so either
-        // `event:puncture` or `event:rain` works regardless of how it's keyed.
+        // Substring over the event type, its name and the event's own label, so
+        // `event:puncture`, `event:rain` and `event:"drink break"` all work.
         const v = f.value.toLowerCase()
         return (a.events ?? []).some(e =>
-          (e.type ?? '').toLowerCase().includes(v) || (e.label ?? '').toLowerCase().includes(v))
+          (e.type ?? '').toLowerCase().includes(v)
+          || (eventNames.value.get(e.type ?? '') ?? '').includes(v)
+          || (e.label ?? '').toLowerCase().includes(v))
       }
       case 'loc': {
         const hay = `${a.startLocation ?? ''} ${a.endLocation ?? ''}`.toLowerCase()
@@ -276,7 +284,8 @@ export function useTourSearch(sources: TourSearchSources) {
   /** Predicate combining all committed filters (AND) plus residual free text. */
   const matches = computed(() => {
     const filters = activeFilters.value
-    const terms = query.value.toLowerCase().split(/\s+/).map(t => t.trim()).filter(Boolean)
+    // Only the plain words: a facet still being typed must not count as one.
+    const terms = tokenize(query.value).freeText.toLowerCase().split(/\s+/).filter(Boolean)
     // Touch geoBoxes so the predicate re-derives when a `near:` place resolves
     // (the consumer swaps in a new Map identity on each geocode result).
     void sources.geoBoxes?.value
@@ -291,13 +300,14 @@ export function useTourSearch(sources: TourSearchSources) {
   })
 
   // ── Autocomplete ─────────────────────────────────────────────────────────────
-  // The "trigger" is the trailing `key:partial` the caret sits on.
-  const triggerRegex = new RegExp(`(?:^|\\s)(${ALL_KEYS.join('|')}):([^\\s]*)$`, 'i')
+  // The "trigger" is the trailing `key:partial` the caret sits on, also inside
+  // an open quote (`gear:"race b`).
+  const triggerRegex = new RegExp(`(?:^|\\s)(${ALL_KEYS.join('|')}):("[^"]*|[^\\s"]*)$`, 'i')
 
   const currentTrigger = computed(() => {
     const m = query.value.match(triggerRegex)
     if (!m) return null
-    return { key: m[1].toLowerCase(), partial: m[2], raw: m[0] }
+    return { key: m[1].toLowerCase(), partial: m[2].replace(/^"/, ''), raw: m[0] }
   })
 
   function distinct(getter: (a: ActivitySummary) => string | null | undefined): string[] {
@@ -377,19 +387,22 @@ export function useTourSearch(sources: TourSearchSources) {
     // Suffix / between forms are typed-and-committed directly, not dropdown-picked.
     const { op } = parseRange(trig.partial)
     const prefix = (op === '>' || op === '<' || op === '>=' || op === '<=') ? op : ''
+    // What was typed before it may be complete facets, too.
+    query.value = query.value.slice(0, query.value.length - trig.raw.length)
+    commitTyped()
     commitFilter(trig.key, prefix + val)
-    query.value = query.value.slice(0, query.value.length - trig.raw.length).trimEnd()
     if (query.value) query.value += ' '
   }
 
-  /** Commit whatever facet the caret is on (Enter without a dropdown pick). */
-  function commitTrigger(): boolean {
-    const trig = currentTrigger.value
-    if (!trig || trig.partial === '') return false
-    commitFilter(trig.key, trig.partial)
-    query.value = query.value.slice(0, query.value.length - trig.raw.length).trimEnd()
-    if (query.value) query.value += ' '
-    return true
+  /**
+   * Turn every facet in the input into a chip and keep the plain words (Enter
+   * without a dropdown pick). False if there was none.
+   */
+  function commitTyped(): boolean {
+    const { filters, freeText } = tokenize(query.value)
+    query.value = freeText
+    activeFilters.value.push(...filters)
+    return filters.length > 0
   }
 
   /**
@@ -473,7 +486,7 @@ export function useTourSearch(sources: TourSearchSources) {
     nearTerms,
     isEmpty,
     applySuggestion,
-    commitTrigger,
+    commitTyped,
     addTagFilter,
     addGearFilter,
     addSportFilter,

@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Comparator;
+import java.util.List;
 import java.util.stream.Stream;
 
 import jakarta.annotation.PostConstruct;
@@ -328,10 +329,12 @@ public class StorageService {
 	 * Lazy track cache for a given activity ID — gzip-compressed on disk
 	 * ({@code .json.gz}) so it can be streamed straight to the browser with
 	 * {@code Content-Encoding: gzip} (compressed once at build, not per request)
-	 * and takes ~1/7th the disk of the raw JSON.
+	 * and takes ~1/7th the disk of the raw JSON. The {@code v2} says which fields
+	 * the points have: raise it when they change, so that older files are rebuilt,
+	 * and add the old names to {@link #oldCacheFiles}.
 	 */
 	public Path cacheFile(String activityId) {
-		return cacheDir().resolve(activityId + ".json.gz");
+		return cacheDir().resolve(activityId + "-v2.json.gz");
 	}
 
 	/**
@@ -340,7 +343,13 @@ public class StorageService {
 	 * the full-res array.
 	 */
 	public Path chartCacheFile(String activityId) {
-		return cacheDir().resolve(activityId + "-chart.json.gz");
+		return cacheDir().resolve(activityId + "-chart-v2.json.gz");
+	}
+
+	/** Track caches of earlier versions (up to 1.6.1, without {@code t}); no longer read. */
+	public List<Path> oldCacheFiles(String activityId) {
+		return List.of(cacheDir().resolve(activityId + ".json.gz"),
+				cacheDir().resolve(activityId + "-chart.json.gz"));
 	}
 
 	/**

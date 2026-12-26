@@ -9,10 +9,12 @@ import {
   LegendComponent, AxisPointerComponent, MarkAreaComponent, MarkLineComponent,
 } from 'echarts/components'
 import VChart from 'vue-echarts'
-import { X, Layers } from 'lucide-vue-next'
+import { X, Layers } from '@lucide/vue'
 import { activeIndex } from '@/composables/useTrackData'
 import { useDarkMode } from '@/composables/useDarkMode'
 import { distanceM } from '@/lib/geo'
+import { fmtNum } from '@/lib/format'
+import { tr } from '@/i18n'
 
 /** A curated section (named span) to highlight where this ride's track passes it. */
 export type ChartSection = {
@@ -53,11 +55,11 @@ const chartRef = ref<any>(null)
 // legend only blanked the line without re-laying-out, and a hidden item rendered
 // invisibly.) Toggling a chip re-facets the chart so the rest stretch to fill.
 const CHANNELS = [
-  { key: 'elev', name: 'Elevation', color: '#22c55e', has: (p: any) => p.altM != null },
-  { key: 'hr', name: 'HR', color: '#ef4444', has: (p: any) => p.hr != null && p.hr > 0 },
-  { key: 'power', name: 'Power', color: '#a855f7', has: (p: any) => p.power != null && p.power > 0 },
-  { key: 'speed', name: 'Speed', color: '#f59e0b', has: (p: any) => p.speedMs != null && p.speedMs > 0 },
-  { key: 'cadence', name: 'Cadence', color: '#06b6d4', has: (p: any) => p.cadence != null && p.cadence > 0 },
+  { key: 'elev', name: tr('common.elevation'), color: '#22c55e', has: (p: any) => p.altM != null },
+  { key: 'hr', name: tr('common.hr'), color: '#ef4444', has: (p: any) => p.hr != null && p.hr > 0 },
+  { key: 'power', name: tr('common.power'), color: '#a855f7', has: (p: any) => p.power != null && p.power > 0 },
+  { key: 'speed', name: tr('common.speed'), color: '#f59e0b', has: (p: any) => p.speedMs != null && p.speedMs > 0 },
+  { key: 'cadence', name: tr('common.cadence'), color: '#06b6d4', has: (p: any) => p.cadence != null && p.cadence > 0 },
 ] as const
 const presentChannels = computed(() => CHANNELS.filter(c => props.points.some(c.has)))
 const hidden = ref<Set<string>>(new Set())
@@ -136,7 +138,7 @@ const matchedSections = computed(() => {
     const end = nearestIdx(s.endLat, s.endLon)
     if (start.d > MATCH_M || end.d > MATCH_M) continue
     const a = Math.min(start.idx, end.idx), b = Math.max(start.idx, end.idx)
-    if (b - a >= 1) out.push({ a, b, label: s.name || 'Section' })
+    if (b - a >= 1) out.push({ a, b, label: s.name || tr('chart.section') })
   }
   return out
 })
@@ -170,7 +172,7 @@ const option = computed(() => {
 
   const cfg = (key: Key) => {
     if (key === 'elev') return {
-      name: 'Elevation', color: '#22c55e', smooth: 0.3,
+      name: tr('common.elevation'), color: '#22c55e', smooth: 0.3,
       data: pts.map(p => p.altM ?? null),
       area: ['rgba(34,197,94,0.40)', 'rgba(34,197,94,0.02)'],
       yAxis: {
@@ -182,7 +184,7 @@ const option = computed(() => {
       },
     }
     if (key === 'hr') return {
-      name: 'Heart rate', color: '#ef4444', smooth: 0.4,
+      name: tr('common.heartRate'), color: '#ef4444', smooth: 0.4,
       data: pts.map(p => p.hr ?? null),
       area: ['rgba(239,68,68,0.25)', 'rgba(239,68,68,0.02)'],
       yAxis: {
@@ -194,7 +196,7 @@ const option = computed(() => {
       },
     }
     if (key === 'power') return {
-      name: 'Power', color: '#a855f7', smooth: 0.2,
+      name: tr('common.power'), color: '#a855f7', smooth: 0.2,
       data: pts.map(p => p.power ?? null),
       area: ['rgba(168,85,247,0.25)', 'rgba(168,85,247,0.02)'],
       yAxis: {
@@ -206,7 +208,7 @@ const option = computed(() => {
       },
     }
     if (key === 'cadence') return {
-      name: 'Cadence', color: '#06b6d4', smooth: 0.3,
+      name: tr('common.cadence'), color: '#06b6d4', smooth: 0.3,
       data: pts.map(p => p.cadence ?? null),
       area: ['rgba(6,182,212,0.22)', 'rgba(6,182,212,0.02)'],
       yAxis: {
@@ -218,7 +220,7 @@ const option = computed(() => {
       },
     }
     return {
-      name: 'Speed', color: '#f59e0b', smooth: 0.3,
+      name: tr('common.speed'), color: '#f59e0b', smooth: 0.3,
       data: pts.map(p => p.speedMs != null ? +(p.speedMs * 3.6).toFixed(1) : null),
       area: ['rgba(245,158,11,0.25)', 'rgba(245,158,11,0.02)'],
       yAxis: {
@@ -278,7 +280,7 @@ const option = computed(() => {
     grids.push({ top: (sel ? 18 : 8) + '%', bottom: 26, left: 10 + leftN * 44, right: 10 + rightN * 44 })
     xAxes.push({
       gridIndex: 0, type: 'category', data: xData,
-      axisLabel: { show: true, fontSize: 10, color: dark ? '#9ca3af' : '#374151', formatter: '{value} km', ...labelChip },
+      axisLabel: { show: true, fontSize: 10, color: dark ? '#9ca3af' : '#374151', formatter: (km: string) => `${fmtNum(Number(km), 2)} km`, ...labelChip },
       axisLine: { show: false }, axisTick: { show: false }, boundaryGap: false,
     })
     let l = 0, r = 0
@@ -324,7 +326,7 @@ const option = computed(() => {
       acc += h + gap
       xAxes.push({
         gridIndex: i, type: 'category', data: xData,
-        axisLabel: { show: i === N - 1, fontSize: 10, color: '#9ca3af', formatter: '{value} km' },
+        axisLabel: { show: i === N - 1, fontSize: 10, color: '#9ca3af', formatter: (km: string) => `${fmtNum(Number(km), 2)} km` },
         axisLine: { show: false }, axisTick: { show: false }, boundaryGap: false,
       })
       yAxes.push({ gridIndex: i, ...c.yAxis })
@@ -389,15 +391,16 @@ const option = computed(() => {
         if (p?.dataIndex != null && !props.isPlaying) {
           activeIndex.value = pts[p.dataIndex]?._rawIdx ?? p.dataIndex
         }
-        const km = pts[p.dataIndex]?.distKm.toFixed(2) ?? '?'
+        const at = pts[p.dataIndex]?.distKm
+        const km = at != null ? fmtNum(at, 2) : '?'
         let s = `<b>${km} km</b>`
         const units: Record<string, string> = {
-          Elevation: ' m', Speed: ' km/h', 'Heart rate': ' bpm', Power: ' W', Cadence: ' rpm',
+          [tr('common.elevation')]: ' m', [tr('common.speed')]: ' km/h', [tr('common.heartRate')]: ' bpm', [tr('common.power')]: ' W', [tr('common.cadence')]: ' rpm',
         }
         for (const item of params) {
           if (item.data == null) continue
           const dot = `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${item.color};margin-right:4px"></span>`
-          const val = item.data + (units[item.seriesName] ?? '')
+          const val = (typeof item.data === 'number' ? fmtNum(item.data) : item.data) + (units[item.seriesName] ?? '')
           s += `<br/>${dot}${item.seriesName}: <b>${val}</b>`
         }
         return s
@@ -525,7 +528,7 @@ onBeforeUnmount(() => {
   if (zr) { zr.off('mousedown', onDown); zr.off('mousemove', onMove); zr.off('mouseup', onUp) }
 })
 
-const fmtSigned = (n: number, digits = 0) => (n >= 0 ? '+' : '') + n.toFixed(digits)
+const fmtSigned = (n: number, digits = 0) => (n >= 0 ? '+' : '') + fmtNum(n, digits)
 </script>
 
 <template>
@@ -548,14 +551,14 @@ const fmtSigned = (n: number, digits = 0) => (n >= 0 ? '+' : '') + n.toFixed(dig
       <button type="button"
         class="text-[10px] inline-flex items-center gap-1 px-1.5 py-0.5 rounded border"
         :class="overlayMode ? 'border-primary text-primary bg-primary/10' : 'border-border text-foreground hover:bg-muted/40'"
-        :title="overlayMode ? 'Switch to stacked graphs' : 'Overlay all graphs on one axis'"
+        :title="overlayMode ? $t('chart.switchToStackedGraphs') : $t('chart.overlayAllGraphsOnOne')"
         @click="overlayMode = !overlayMode">
-        <Layers :size="11" /> Overlay
+        <Layers :size="11" /> {{ $t('chart.overlay') }}
       </button>
       <span class="flex items-center gap-1.5">
         <button v-for="c in presentChannels" :key="c.key" type="button"
           class="text-[10px] inline-flex items-center gap-1 px-1 rounded hover:bg-muted/40"
-          :title="hidden.has(c.key) ? 'Show ' + c.name : 'Hide ' + c.name"
+          :title="hidden.has(c.key) ? $t('chart.show', { name: c.name }) : $t('chart.hide', { name: c.name })"
           @click="toggleChannel(c.key)">
           <span class="inline-block w-2 h-2 rounded-sm"
             :style="{ backgroundColor: c.color, opacity: hidden.has(c.key) ? 0.3 : 1 }" />
@@ -564,17 +567,16 @@ const fmtSigned = (n: number, digits = 0) => (n >= 0 ? '+' : '') + n.toFixed(dig
       </span>
     </div>
 
-    <!-- Drag-to-measure readout: distance + average gradient (Steilheit) -->
+    <!-- Drag-to-measure readout: distance + average gradient -->
     <div
       v-if="selReadout"
       class="absolute top-1 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 rounded-lg
              border border-indigo-400/70 bg-background px-2.5 py-1 text-[11px]
              shadow-xl ring-1 ring-black/5 backdrop-blur-sm pointer-events-none"
     >
-      <span><b class="tabular-nums">{{ selReadout.distKm.toFixed(2) }}</b> km</span>
+      <span><b class="tabular-nums">{{ fmtNum(selReadout.distKm, 2) }}</b> km</span>
       <span class="text-muted-fg">·</span>
-      <span>Steilheit
-        <b class="tabular-nums" :class="(selReadout.gradePct ?? 0) >= 0 ? 'text-red-500' : 'text-emerald-500'">
+      <span>{{ $t('chart.grade') }} <b class="tabular-nums" :class="(selReadout.gradePct ?? 0) >= 0 ? 'text-red-500' : 'text-emerald-500'">
           {{ selReadout.gradePct != null ? fmtSigned(selReadout.gradePct, 1) + '%' : '—' }}
         </b>
       </span>
@@ -582,7 +584,7 @@ const fmtSigned = (n: number, digits = 0) => (n >= 0 ? '+' : '') + n.toFixed(dig
       <span v-if="selReadout.dAlt != null" class="text-muted-fg tabular-nums">Δ {{ fmtSigned(selReadout.dAlt, 0) }} m</span>
       <button
         class="pointer-events-auto ml-0.5 text-muted-fg hover:text-foreground"
-        title="Clear measurement" @click="clearSelection"
+        :title="$t('chart.clearMeasurement')" @click="clearSelection"
       ><X :size="12" /></button>
     </div>
   </div>

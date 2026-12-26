@@ -9,8 +9,8 @@
  */
 import { ref, computed, shallowRef, nextTick, watch } from 'vue'
 import { onClickOutside } from '@vueuse/core'
-import { Search, X, ChevronDown } from 'lucide-vue-next'
-import * as LucideIcons from 'lucide-vue-next'
+import { Search, X, ChevronDown } from '@lucide/vue'
+import * as LucideIcons from '@lucide/vue'
 
 const COLS = 8
 const MAX_RESULTS = 200
@@ -90,7 +90,7 @@ onClickOutside(containerRef, () => { isOpen.value = false })
       <div class="flex items-center gap-1.5 overflow-hidden">
         <component :is="current" v-if="current" :size="14" class="text-primary shrink-0" />
         <span v-if="modelValue" class="truncate">{{ modelValue }}</span>
-        <span v-else class="text-muted-fg italic">Icon…</span>
+        <span v-else class="text-muted-fg italic">{{ $t('iconPicker.icon') }}</span>
       </div>
       <div class="flex items-center gap-1 shrink-0">
         <button v-if="modelValue" class="p-0.5 hover:text-red-500 text-muted-fg" @click.stop="clear">
@@ -111,7 +111,7 @@ onClickOutside(containerRef, () => { isOpen.value = false })
           <input
             v-model="searchQuery"
             type="text"
-            placeholder="Search icons… (↑↓←→ to move, Enter to pick)"
+            :placeholder="$t('iconPicker.searchIconsToMoveEnter')"
             class="w-full pl-7 pr-2 py-1.5 text-xs bg-background border border-border rounded focus:outline-none focus:border-primary"
             autofocus
           />
@@ -134,7 +134,7 @@ onClickOutside(containerRef, () => { isOpen.value = false })
         </button>
       </div>
       <div class="px-2 py-1 bg-muted/20 text-[9px] text-center text-muted-fg border-t border-border">
-        {{ filteredIcons.length }} of {{ matches.length }}{{ matches.length > MAX_RESULTS ? ' — refine to see more' : '' }}
+        {{ $t('iconPicker.shown', { shown: filteredIcons.length, total: matches.length }) }}{{ matches.length > MAX_RESULTS ? ' — ' + $t('iconPicker.refine') : '' }}
       </div>
     </div>
   </div>

@@ -1,8 +1,31 @@
 import {
   Sun, CloudSun, Cloud, CloudFog, CloudDrizzle, CloudRain,
   CloudSnow, CloudLightning, CloudHail, Snowflake,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import type { Component } from 'vue'
+import { tr, type TextKey } from '@/i18n'
+
+const LABELS: Record<string, TextKey> = {
+  'Clear sky': 'weather.clearSky',
+  'Partly cloudy': 'weather.partlyCloudy',
+  'Fog': 'weather.fog',
+  'Drizzle': 'weather.drizzle',
+  'Freezing drizzle': 'weather.freezingDrizzle',
+  'Rain': 'weather.rain',
+  'Freezing rain': 'weather.freezingRain',
+  'Snow': 'weather.snow',
+  'Snow grains': 'weather.snowGrains',
+  'Rain showers': 'weather.rainShowers',
+  'Snow showers': 'weather.snowShowers',
+  'Thunderstorm': 'weather.thunderstorm',
+  'Thunderstorm with hail': 'weather.thunderstormWithHail',
+}
+
+/** The condition in the user's language. The stored value stays the backend's English label. */
+export function weatherLabel(condition: string | null | undefined): string {
+  if (!condition) return ''
+  return LABELS[condition] ? tr(LABELS[condition]) : condition
+}
 
 /**
  * Map a backend WMO label (see WeatherService.decodeWmoCode) to a lucide icon.

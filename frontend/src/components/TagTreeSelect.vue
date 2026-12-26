@@ -10,16 +10,17 @@
 import { computed, ref } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { onClickOutside, onKeyStroke } from '@vueuse/core'
-import { ChevronDown, X } from 'lucide-vue-next'
+import { ChevronDown, X } from '@lucide/vue'
 import { getTags, type Tag } from '@/api/client'
 import DynamicIcon from '@/components/DynamicIcon.vue'
 import TagTree from '@/components/TagTree.vue'
+import { tr } from '@/i18n'
 
 const props = withDefaults(defineProps<{
   modelValue: string
   placeholder?: string
 }>(), {
-  placeholder: 'Pick a parent tag…',
+  placeholder: tr('tags.pickParentTag'),
 })
 const emit = defineEmits<{ 'update:modelValue': [v: string] }>()
 
@@ -50,7 +51,7 @@ function clear() {
       type="button"
       class="flex w-full items-center gap-1.5 px-1.5 py-1 rounded border border-border bg-background text-[11px] text-left transition-colors"
       :class="open ? 'border-primary' : 'hover:border-primary/60'"
-      :title="selected ? `Grouping by ${selected.name} children — click to change` : placeholder"
+      :title="selected ? $t('tags.groupingBy', { name: selected.name }) : placeholder"
       @click="open = !open"
     >
       <template v-if="selected">
@@ -60,7 +61,7 @@ function clear() {
           :style="{ backgroundColor: selected.color || '#9ca3af' }" />
         <span class="truncate flex-1">{{ selected.name }}</span>
         <X :size="12" class="shrink-0 text-muted-fg hover:text-foreground"
-          role="button" aria-label="Clear" @click.stop="clear" />
+          role="button" :aria-label="$t('common.clear')" @click.stop="clear" />
       </template>
       <template v-else>
         <span class="truncate flex-1 text-muted-fg italic">{{ placeholder }}</span>
