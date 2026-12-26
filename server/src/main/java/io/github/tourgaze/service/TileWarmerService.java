@@ -14,14 +14,16 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import io.github.tourgaze.parser.TrackPoint;
 import io.github.tourgaze.store.StorageService;
+import jakarta.annotation.PreDestroy;
 
 /**
  * Pre-warms the local tile cache after a FIT file is imported.
@@ -42,10 +44,16 @@ public class TileWarmerService {
 	private static final int MAX_ZOOM = 14;
 	/** Hard ceiling of upstream fetches per warm run (~500 tiles ≈ 10 s paced). */
 	private static final int MAX_TILES_PER_WARM = 500;
+	/** Give up a warm run after this many failures in a row (no internet, server down). */
+	private static final int MAX_FAILURES = 3;
 	private static final String[] SUBDOMAINS = { "a", "b", "c" };
 
 	private final StorageService storage;
 	private final HttpClient httpClient;
+	// A thread of its own: warming takes minutes after a big import and must not keep
+	// other background jobs (metadata files, weather) waiting. One is enough and polite.
+	private final ExecutorService worker = Executors.newSingleThreadExecutor(
+			Thread.ofPlatform().name("tile-warmer").daemon().factory());
 
 	public TileWarmerService(StorageService storage) {
 		this.storage = storage;
@@ -59,7 +67,6 @@ public class TileWarmerService {
 	 * Called after a FIT import — runs asynchronously so it never blocks the
 	 * response.
 	 */
-	@Async
 	public void warmAsync(List<TrackPoint> points) {
 		if (points == null || points.isEmpty())
 			return;
@@ -71,17 +78,22 @@ public class TileWarmerService {
 
 		// Add a small margin around the bounding box
 		double margin = 0.05;
-		minLat -= margin;
-		maxLat += margin;
-		minLon -= margin;
-		maxLon += margin;
+		worker.execute(() -> warm(minLat - margin, maxLat + margin, minLon - margin, maxLon + margin));
+	}
 
+	@PreDestroy
+	void stop() {
+		worker.shutdownNow();
+	}
+
+	private void warm(double minLat, double maxLat, double minLon, double maxLon) {
 		log.info("Tile warming: bbox [{},{}] – [{},{}], zooms {}-{}",
 				String.format("%.4f", minLat), String.format("%.4f", minLon),
 				String.format("%.4f", maxLat), String.format("%.4f", maxLon), MIN_ZOOM, MAX_ZOOM);
 
 		int fetched = 0;
 		int skipped = 0;
+		int failures = 0;
 
 		outer: for (String provider : PROVIDER_URLS.keySet()) {
 			String urlTemplate = PROVIDER_URLS.get(provider);
@@ -110,12 +122,17 @@ public class TileWarmerService {
 						try {
 							fetch(urlTemplate, provider, z, x, y, cached);
 							fetched++;
+							failures = 0;
 							Thread.sleep(20); // be polite to upstream servers
 						} catch (InterruptedException e) {
 							Thread.currentThread().interrupt();
 							return;
 						} catch (Exception e) {
 							log.debug("Warm failed {}/{}/{}/{}: {}", provider, z, x, y, e.getMessage());
+							if (++failures >= MAX_FAILURES) {
+								log.info("Tile warming stopped: {} doesn't answer", provider);
+								continue outer;
+							}
 						}
 					}
 				}
