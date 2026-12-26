@@ -12,8 +12,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 
-import org.springframework.retry.annotation.Backoff;
-import org.springframework.retry.annotation.Retryable;
+import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Component;
 
 /**
@@ -38,9 +37,9 @@ public class TileFetcher {
 	 * GET the tile bytes. Retries transient network failures — connect/read
 	 * timeouts surface as {@link IOException} subtypes, so retrying on IOException
 	 * covers them. A non-200 response returns normally (the caller decides); only
-	 * thrown failures are retried.
+	 * thrown failures are retried, twice, and then the last one is rethrown.
 	 */
-	@Retryable(retryFor = IOException.class, maxAttempts = 3, backoff = @Backoff(delay = 300, multiplier = 2))
+	@Retryable(includes = IOException.class, maxRetries = 2, delay = 300, multiplier = 2)
 	public HttpResponse<byte[]> fetch(String url) throws IOException, InterruptedException {
 		HttpRequest req = HttpRequest.newBuilder()
 				.uri(URI.create(url))

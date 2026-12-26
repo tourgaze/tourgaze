@@ -200,7 +200,7 @@ No accounts, no cloud, no telemetry. Map tiles are fetched once and cached local
 
 ## Tech stack
 
-Vue 3 + Vite + TypeScript · Spring Boot 3 (Java 25) · H2 · MapLibre GL · ECharts ·
+Vue 3 + Vite + TypeScript · Spring Boot 4 (Java 25) · H2 · MapLibre GL · ECharts ·
 TanStack Query · Tailwind · Garmin FIT SDK · jpx (GPX) · GeographicLib (distance) ·
 metadata-extractor + commons-imaging (EXIF) · MapStruct · Lucide.
 

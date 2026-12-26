@@ -8,7 +8,7 @@ product overview see [README.md](README.md).
 A monorepo with three top-level pieces:
 
 ```
-server/     Spring Boot 3 (Java 25) — REST API + parsing + storage
+server/     Spring Boot 4 (Java 25) — REST API + parsing + storage
 frontend/   Vue 3 + Vite + TypeScript — the SPA
 spec/       openapi.json — generated from the backend, consumed by the frontend
 ```
@@ -180,7 +180,7 @@ datastore).
 
 ## Tech stack
 
-Spring Boot 3 · Java 25 · H2 · MapStruct · Garmin FIT SDK · jpx · GeographicLib ·
+Spring Boot 4 · Java 25 · H2 · MapStruct · Garmin FIT SDK · jpx · GeographicLib ·
 metadata-extractor · commons-imaging · springdoc-openapi · Caffeine ·
 Vue 3 · Vite · TypeScript · TanStack Query · MapLibre GL · ECharts · Tailwind ·
 openapi-typescript · Playwright.

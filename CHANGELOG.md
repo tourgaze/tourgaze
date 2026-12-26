@@ -5,6 +5,9 @@ All notable changes to TourGaze are documented here. Format loosely follows
 
 ## [Unreleased]
 
+### Changed
+- **Spring Boot 4.2** — Spring 7.1, Hibernate 7.4, Flyway 12, Tomcat 11, with springdoc 3.3 and Bouncy Castle 1.87. The API is unchanged.
+
 ## [1.5.0] — 2026-10-11
 
 ### Security

@@ -84,6 +84,13 @@ spring:
     enabled: true
     locations: classpath:db/migration
 
+  # ── JSON ────────────────────────────────────────────────────────────────────
+  # Boot 4 defaults to Jackson 3; the code and the API's JSON stay on Jackson 2
+  # for now (spring-boot-jackson2 in pom.xml).
+  http:
+    converters:
+      preferred-json-mapper: jackson2
+
   # ── Multipart ───────────────────────────────────────────────────────────────
   servlet:
     multipart:
