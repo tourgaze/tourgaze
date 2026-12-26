@@ -15,7 +15,7 @@
 import { computed, ref, watch, nextTick } from 'vue'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { push } from 'notivue'
-import { X, Plus, ChevronRight, ChevronDown, Check } from 'lucide-vue-next'
+import { X, Plus, ChevronRight, ChevronDown, Check } from '@lucide/vue'
 import { onClickOutside } from '@vueuse/core'
 import { getTags, createTag, type Tag } from '@/api/client'
 import DynamicIcon from '@/components/DynamicIcon.vue'

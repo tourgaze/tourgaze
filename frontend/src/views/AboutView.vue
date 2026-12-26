@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Github, HeartHandshake, Lock, Map as MapIcon, CloudSun, Database, Code2, FileWarning } from 'lucide-vue-next'
+import { HeartHandshake, Lock, Map as MapIcon, CloudSun, Database, Code2, FileWarning } from '@lucide/vue'
+import GithubLogo from '@/components/GithubLogo.vue'
 import { useQuery } from '@tanstack/vue-query'
 import GoatLogo from '@/components/GoatLogo.vue'
 import { getVersion } from '@/api/client'
@@ -73,7 +74,7 @@ const data: { name: string; what: string; href: string }[] = [
           </p>
           <a href="https://github.com/tourgaze/tourgaze" target="_blank" rel="noopener"
             class="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary hover:underline">
-            <Github :size="14" /> View on GitHub
+            <GithubLogo :size="14" /> View on GitHub
           </a>
         </section>
 
@@ -94,7 +95,7 @@ const data: { name: string; what: string; href: string }[] = [
           </p>
           <a href="https://github.com/tourgaze/tourgaze-testdata" target="_blank" rel="noopener"
             class="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary hover:underline">
-            <Github :size="14" /> tourgaze/tourgaze-testdata
+            <GithubLogo :size="14" /> tourgaze/tourgaze-testdata
           </a>
         </section>
       </div>

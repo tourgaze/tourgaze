@@ -13,7 +13,7 @@ import { push } from 'notivue'
 import { getEventTypes, createEventType, updateEventType, deleteEventType, type EventType } from '@/api/client'
 import IconPicker from '@/components/IconPicker.vue'
 import DynamicIcon from '@/components/DynamicIcon.vue'
-import { Trash2, Plus, Eye, EyeOff } from 'lucide-vue-next'
+import { Trash2, Plus, Eye, EyeOff } from '@lucide/vue'
 
 type Proposal = { key: string; name: string; icon: string }
 

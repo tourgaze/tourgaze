@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { WifiOff, Loader2 } from 'lucide-vue-next'
+import { WifiOff, Loader2 } from '@lucide/vue'
 </script>
 
 <template>

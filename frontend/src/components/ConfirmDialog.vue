@@ -13,7 +13,7 @@
  *   value and is disabled while blank. Focus goes to the field, Enter submits.
  */
 import { ref, watch, nextTick } from 'vue'
-import { AlertTriangle, LoaderCircle, X } from 'lucide-vue-next'
+import { AlertTriangle, LoaderCircle, X } from '@lucide/vue'
 import { useEscapeClose } from '@/composables/useEscapeClose'
 
 const props = withDefaults(defineProps<{

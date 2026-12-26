@@ -9,7 +9,7 @@
  * facet under the caret, Backspace on an empty input to pop the last chip.
  */
 import { ref, computed, watch, nextTick } from 'vue'
-import { Search, X, Tag as TagIcon, Bike, Calendar, MapPin, Flag, Gauge } from 'lucide-vue-next'
+import { Search, X, Tag as TagIcon, Bike, Calendar, MapPin, Flag, Gauge } from '@lucide/vue'
 import { onClickOutside } from '@vueuse/core'
 import type { useTourSearch } from '@/composables/useTourSearch'
 import { useListNavigation } from '@/composables/useListNavigation'

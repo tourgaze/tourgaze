@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { push } from 'notivue'
-import { Globe, Save } from 'lucide-vue-next'
+import { Globe, Save } from '@lucide/vue'
 import { getSettings, saveSetting } from '@/api/client'
 
 const qc = useQueryClient()

@@ -3,7 +3,7 @@ import { ref, watch } from 'vue'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { push } from 'notivue'
 import { getSettings, saveSetting } from '@/api/client'
-import { FolderInput, Save, RefreshCw, Plus, Trash2 } from 'lucide-vue-next'
+import { FolderInput, Save, RefreshCw, Plus, Trash2 } from '@lucide/vue'
 
 type InboxSource = { label: string; path: string; keepOriginal: boolean }
 

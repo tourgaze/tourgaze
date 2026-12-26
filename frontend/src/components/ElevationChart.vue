@@ -9,7 +9,7 @@ import {
   LegendComponent, AxisPointerComponent, MarkAreaComponent, MarkLineComponent,
 } from 'echarts/components'
 import VChart from 'vue-echarts'
-import { X, Layers } from 'lucide-vue-next'
+import { X, Layers } from '@lucide/vue'
 import { activeIndex } from '@/composables/useTrackData'
 import { useDarkMode } from '@/composables/useDarkMode'
 import { distanceM } from '@/lib/geo'

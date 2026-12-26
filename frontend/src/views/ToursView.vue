@@ -19,7 +19,7 @@ import {
   PanelLeftClose, PanelLeftOpen, X, Pencil, Map as MapIcon, MapPin,
   Bookmark, Save, Trash2, RotateCcw, ImagePlus, Gauge,
   ChevronsUpDown, ChevronsDownUp, MoreVertical, ListTree,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import { weatherIcon, weatherColor } from '@/composables/weatherIcon'
 import { TOURS_LAYOUT_SLOT, VIEWER_LAYOUT_SLOT, autoLayoutRef, registerLayoutSaver, LayoutSlot } from '@/composables/useLayoutState'
 import { useTourSearch } from '@/composables/useTourSearch'

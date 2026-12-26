@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { push } from 'notivue'
-import { X, Save, Trash2, AlertTriangle } from 'lucide-vue-next'
+import { X, Save, Trash2, AlertTriangle } from '@lucide/vue'
 import { getTags, getActivities, updateTag, deleteTag, getTagImpact, type Tag } from '@/api/client'
 import { useEscapeClose } from '@/composables/useEscapeClose'
 import IconPicker from '@/components/IconPicker.vue'

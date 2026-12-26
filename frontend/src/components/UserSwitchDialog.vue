@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
-import { Users as UsersIcon, Check, X, UserPlus } from 'lucide-vue-next'
+import { Users as UsersIcon, Check, X, UserPlus } from '@lucide/vue'
 import { getUsers, type User } from '@/api/client'
 import { setActiveUserId, useCurrentUser } from '@/composables/useCurrentUser'
 import { useEscapeClose } from '@/composables/useEscapeClose'

@@ -9,8 +9,8 @@
  */
 import { ref, computed, shallowRef, nextTick, watch } from 'vue'
 import { onClickOutside } from '@vueuse/core'
-import { Search, X, ChevronDown } from 'lucide-vue-next'
-import * as LucideIcons from 'lucide-vue-next'
+import { Search, X, ChevronDown } from '@lucide/vue'
+import * as LucideIcons from '@lucide/vue'
 
 const COLS = 8
 const MAX_RESULTS = 200

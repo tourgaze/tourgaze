@@ -106,7 +106,7 @@ the Inbox view) and click **Import**.
 
 ## Run from source (development)
 
-**Prerequisites (source build only):** JDK 25+, Node 20+.
+**Prerequisites (source build only):** JDK 25+, Node 22.12+.
 
 ```bash
 # Backend  → http://localhost:18085

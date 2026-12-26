@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { UserPlus, AlertCircle } from 'lucide-vue-next'
+import { UserPlus, AlertCircle } from '@lucide/vue'
 import { createUser, getUsers, saveSetting } from '@/api/client'
 
 /** Browser's IANA timezone (e.g. "Europe/Berlin", "America/New_York"), used as a

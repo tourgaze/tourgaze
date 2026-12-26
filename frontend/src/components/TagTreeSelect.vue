@@ -10,7 +10,7 @@
 import { computed, ref } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { onClickOutside, onKeyStroke } from '@vueuse/core'
-import { ChevronDown, X } from 'lucide-vue-next'
+import { ChevronDown, X } from '@lucide/vue'
 import { getTags, type Tag } from '@/api/client'
 import DynamicIcon from '@/components/DynamicIcon.vue'
 import TagTree from '@/components/TagTree.vue'

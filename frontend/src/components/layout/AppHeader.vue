@@ -6,7 +6,7 @@ import { push } from 'notivue'
 import { onClickOutside, refDebounced } from '@vueuse/core'
 import {
   Moon, Sun, UserCog, Users as UsersIcon, ChevronDown, LogOut, Save, RotateCcw, Search, MapPin,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import { useCurrentUser, setActiveUserId } from '@/composables/useCurrentUser'
 import { useCurrentLayoutSaver, resetAllLayouts } from '@/composables/useLayoutState'
 import { getActivities, getTags, type ActivitySummary, type Tag } from '@/api/client'
