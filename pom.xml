@@ -30,6 +30,11 @@
 
         <!-- Versions -->
         <spring-boot.version>4.2.1</spring-boot.version>
+        <!-- Not the 2.5.252 Spring Boot 4.2 manages, and nothing newer without a kill test:
+             2.5.250/2.5.252 lose committed, fsynced data when the process is killed (H2 #4446), up to
+             2.6.260 a crash can leave a large transaction half applied (#4673, open). 2.4.240 has
+             neither, and has the fix for the compaction that cut off the file (#4247). -->
+        <h2.version>2.4.240</h2.version>
         <spotless.version>2.43.0</spotless.version>
 
         <!-- Test Config -->
@@ -42,6 +47,11 @@
             <!-- An imported BOM resolves its entries with its own properties, so overriding
                  e.g. <h2.version> here does nothing. To pin a managed version, add an
                  explicit <dependency> ABOVE this import (the first declaration wins). -->
+            <dependency>
+                <groupId>com.h2database</groupId>
+                <artifactId>h2</artifactId>
+                <version>${h2.version}</version>
+            </dependency>
             <dependency>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-dependencies</artifactId>
