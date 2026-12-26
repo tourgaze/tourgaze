@@ -101,10 +101,21 @@ spring:
       max-file-size: 200MB
       max-request-size: 200MB
 
-  # ── Virtual threads (Java 21+) ────────────────────────────────────────────────
+  # ── Threads ─────────────────────────────────────────────────────────────────
+  # Virtual threads stay off. While one loads a class it blocks its carrier thread,
+  # and there are only as many carriers as CPUs. Spring Boot 4's jar class loader
+  # takes a lock there: once every carrier waits for that lock, the thread holding it
+  # never runs again and the whole app hangs (seen in Docker with 1 CPU, right after
+  # an import). Platform threads are plenty for a single-user app.
   threads:
     virtual:
-      enabled: true
+      enabled: false
+  # Without virtual threads the default is a single thread for all @Scheduled jobs; a
+  # network folder that doesn't answer would then hold up the database save points.
+  task:
+    scheduling:
+      pool:
+        size: 4
 
   # ── Graceful shutdown ─────────────────────────────────────────────────────────
   # Let in-flight requests (e.g. a slow track export) finish before the context

@@ -5,6 +5,13 @@ All notable changes to TourGaze are documented here. Format loosely follows
 
 ## [Unreleased]
 
+## [1.6.1] — 2026-12-26
+
+### Fixed
+- **Lost changes after a crash (1.6.0 only) — please update** — the H2 version in 1.6.0 (2.5.252) fixes the silent rollback on close, but has a bug of its own (H2 [#4446](https://github.com/h2database/h2database/issues/4446)): when TourGaze was killed (power loss, task manager, `docker kill`), the last changes could be missing although they had been written to disk. 1.6.0 often noticed this at the next start and refused to run ("The database is older than the last time TourGaze ran"). TourGaze now uses H2 2.4.240, which has the rollback fix but not this bug. Quitting normally was never affected.
+  **If 1.6.0 already refuses to start**, updating alone doesn't help, because the changes are missing from the file. Update, delete `tourgaze.generation` in the `db` folder, start, and check your newest rides and edits. Usually only the last few changes are gone. If much more is missing, restore a backup instead (see "Restoring a database backup" in the README).
+- **TourGaze could stop responding (1.6.0)** — on machines with one or very few CPUs, such as a small NAS or a Docker container or Helm chart limited to 1 CPU, everything could hang until a restart, most likely right after an import. Spring Boot 4 loads classes in a way that can block all of Java's virtual threads at once; TourGaze now uses ordinary threads.
+
 ## [1.6.0] — 2026-12-26
 
 ### Fixed
