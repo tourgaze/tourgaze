@@ -7,7 +7,11 @@ replay, advanced per-ride analytics, a ghost-chase compare mode, geo-matched
 photos, and a JIRA-style faceted search across everything. It all runs on your
 machine; your data never leaves it.
 
-**🌐 Overview & screenshots: [tourgaze.github.io](https://tourgaze.github.io)**
+**🌐 Overview, video & screenshots: [tourgaze.github.io](https://tourgaze.github.io)**
+
+<a href="https://tourgaze.github.io/#video">
+  <img src="doc/demo-video.jpg" width="100%" alt="Watch the TourGaze demo video (77 seconds, with sound): find a ride, replay it in 3D and race it against your former self.">
+</a>
 
 <a href="doc/app-screenshot.jpg" target="_blank" rel="noopener noreferrer">
   <img src="doc/app-screenshot.jpg" width="100%" alt="TourGaze main view — a year-grouped, faceted tour library beside a 3D OpenStreetMap replay of a Mallorca ride, with helicopter-cam replay controls and synced elevation + speed charts. Click to open full size in a new tab.">
