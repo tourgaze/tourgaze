@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -59,6 +60,8 @@ public class WatchFolderScanService {
 	private static final Set<String> EXTS = Set.of("fit", "gpx", "tcx", "kmz", "kml");
 
 	public static final String SETTING = "inbox.sources";
+	/** A file that can't be opened for writing counts as complete once unchanged for this long. */
+	private static final int READ_ONLY_MIN_AGE_S = 10;
 
 	/**
 	 * Last-seen availability of each configured source path, so the mount detector
@@ -245,7 +248,17 @@ public class WatchFolderScanService {
 	 * (we write no bytes), so it's still copy-never-move. (matros isStable
 	 * pattern.)
 	 */
-	private static boolean isFullyWritten(Path p) {
+	static boolean isFullyWritten(Path p) {
+		// A folder mounted read-only, or files of another user (both usual with
+		// Docker): no probing for a lock here, so go by age.
+		if (!Files.isWritable(p)) {
+			try {
+				return Files.size(p) > 0
+						&& Files.getLastModifiedTime(p).toInstant().isBefore(Instant.now().minusSeconds(READ_ONLY_MIN_AGE_S));
+			} catch (IOException e) {
+				return false;
+			}
+		}
 		try (FileChannel ignored = FileChannel.open(p, StandardOpenOption.READ, StandardOpenOption.WRITE)) {
 			return Files.size(p) > 0;
 		} catch (IOException e) {
