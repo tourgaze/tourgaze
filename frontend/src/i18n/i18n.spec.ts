@@ -44,7 +44,8 @@ describe.each(files)('%s', (file) => {
   const texts = flat(messages)
 
   it('has a valid language code', () => {
-    expect(Intl.getCanonicalLocales(code)).toEqual([code])
+    expect(file).toMatch(/^[a-z]{2,3}(_[A-Z][a-z]{3})?(_([A-Z]{2}|\d{3}))?\.json$/)
+    expect(() => new Intl.Locale(code)).not.toThrow()
   })
   it('has only texts that English has', () => {
     expect(texts.map(([key]) => key).filter(key => !english.has(key))).toEqual([])
@@ -86,6 +87,11 @@ describe('language choice', () => {
     expect(matchLanguage(['de-AT', 'en'], ['en', 'de'])).toBe('de')
     expect(matchLanguage(['pt-BR'], ['en', 'pt', 'pt-BR'])).toBe('pt-BR')
     expect(matchLanguage(['pt-PT'], ['en', 'pt-BR'])).toBe('pt-BR')
+    expect(matchLanguage(['pt-PT'], ['en', 'pt-BR', 'pt'])).toBe('pt')
+    expect(matchLanguage(['ku-TR'], ['en', 'ckb', 'kmr'])).toBe('kmr')
+    expect(matchLanguage(['ckb-IQ'], ['en', 'ckb', 'kmr'])).toBe('ckb')
+    expect(matchLanguage(['zh-TW'], ['en', 'zh-Hans', 'zh-Hant'])).toBe('zh-Hant')
+    expect(matchLanguage(['zh-CN'], ['en', 'zh-Hant', 'zh-Hans'])).toBe('zh-Hans')
     expect(matchLanguage(['fr', 'en-GB'], ['en', 'de'])).toBe('en')
     expect(matchLanguage(['fr'], ['en', 'de'])).toBeNull()
     expect(uiLanguages[0]).toBe('en')

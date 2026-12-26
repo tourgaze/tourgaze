@@ -32,14 +32,27 @@ export function languageName(code: string): string {
   }
 }
 
+/** With the usual script and region, and one code per language: kmr and ku are the same, zh-TW is written in Hant. */
+function expand(code: string): Intl.Locale | null {
+  try {
+    return new Intl.Locale(code).maximize()
+  } catch {
+    return null
+  }
+}
+
 /** The best language TourGaze has for a list of preferences, or null. */
 export function matchLanguage(wanted: readonly string[], available: readonly string[]): string | null {
   for (const w of wanted) {
-    const base = w.split('-')[0]!.toLowerCase()
-    const hit = available.find(a => a.toLowerCase() === w.toLowerCase())
-      ?? available.find(a => a.toLowerCase() === base)
-      ?? available.find(a => a.split('-')[0]!.toLowerCase() === base)
-    if (hit) return hit
+    const exact = available.find(a => a.toLowerCase() === w.toLowerCase())
+    if (exact) return exact
+    const want = expand(w)
+    const rank = (code: string) => {
+      const has = expand(code)
+      return (has?.script === want?.script ? 4 : 0) + (has?.region === want?.region ? 2 : 0) + (code.includes('-') ? 0 : 1)
+    }
+    const same = want ? available.filter(a => expand(a)?.language === want.language) : []
+    if (same.length) return same.sort((a, b) => rank(b) - rank(a))[0]!
   }
   return null
 }
