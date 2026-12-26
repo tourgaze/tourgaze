@@ -5,6 +5,7 @@ name: Release
 # Tag on main/master  →  full release,   Docker :latest + :1.2.3 + :1.2 + :1
 # Tag on develop      →  pre-release,    Docker :1.2.3 only, no :latest
 # Tag with -rc/-beta/-alpha → always pre-release regardless of branch
+# Docker Hub only gets full releases; pre-release images are on GHCR.
 #
 # Adapted from matrosdms' release.yml for TourGaze: JDK 25 (no preview), the
 # SPA is built with npm and bundled into the fat jar by the server module's
@@ -209,7 +210,7 @@ jobs:
   # ============================
   # STEP 2c: Docker image (single container: API + SPA)
   # Full release  →  :latest + :1.2.3 + :1.2 + :1
-  # Pre-release   →  :1.2.3-rc1 only  (no :latest)
+  # Pre-release   →  :1.2.3-rc1 only  (no :latest), and only on GHCR
   # ============================
   docker-release:
     runs-on: ubuntu-latest
@@ -233,6 +234,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Log in to Docker Hub
+        if: needs.build.outputs.is_prerelease == 'false'
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -243,7 +245,7 @@ jobs:
         with:
           images: |
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-            ${{ env.DOCKERHUB_IMAGE }}
+            name=${{ env.DOCKERHUB_IMAGE }},enable=${{ needs.build.outputs.is_prerelease == 'false' }}
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
