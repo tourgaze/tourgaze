@@ -34,19 +34,6 @@ import io.jenetics.jpx.WayPoint;
 @Component
 public class GpxParser implements TrackFileParser {
 
-	/**
-	 * Elevation hysteresis band (metres). Gain/loss is measured from a moving
-	 * anchor that only advances once the elevation has moved this far — so GPS/baro
-	 * jitter is ignored WITHOUT discarding gradual real climbs.
-	 *
-	 * <p>
-	 * This must be a CUMULATIVE band, not a per-point gate: dense GPX (points a few
-	 * metres apart) climbs sub-metre per step, so a per-segment
-	 * {@code climb > band}
-	 * test silently drops the entire steady ascent and reports ~0 m on long rides.
-	 */
-	private static final double ELE_HYSTERESIS_M = 3.0;
-
 	@Override
 	public boolean supports(String format) {
 		return "gpx".equalsIgnoreCase(format);
@@ -64,10 +51,9 @@ public class GpxParser implements TrackFileParser {
 		}
 
 		List<TrackPoint> points = new ArrayList<>(wps.size());
-		double distanceM = 0, ascentM = 0, descentM = 0, maxSpeedMs = 0;
+		double distanceM = 0, maxSpeedMs = 0;
 		Double prevLat = null, prevLon = null;
-		// Moving elevation anchor for hysteresis gain/loss (see ELE_HYSTERESIS_M).
-		Double eleAnchor = null;
+		ElevationGain climb = new ElevationGain();
 		Instant prevTime = null;
 		// Cadence / power live in each point's <extensions> (Garmin
 		// TrackPointExtension <gpxtpx:cad>, power as <power>/PowerInWatts).
@@ -91,24 +77,7 @@ public class GpxParser implements TrackFileParser {
 				}
 			}
 
-			// Elevation gain/loss with hysteresis: measure from an anchor that only
-			// advances once |Δ| clears the band. A steady climb of sub-band per-point
-			// steps still accumulates in full — the old per-segment gate dropped it
-			// entirely, zeroing ascent on dense GPX.
-			if (ele != null) {
-				if (eleAnchor == null) {
-					eleAnchor = ele;
-				} else {
-					double delta = ele - eleAnchor;
-					if (delta > ELE_HYSTERESIS_M) {
-						ascentM += delta;
-						eleAnchor = ele;
-					} else if (delta < -ELE_HYSTERESIS_M) {
-						descentM += -delta;
-						eleAnchor = ele;
-					}
-				}
-			}
+			climb.add(ele);
 
 			Integer cad = extInt(wp, "cad", "cadence");
 			if (cad != null) {
@@ -141,8 +110,8 @@ public class GpxParser implements TrackFileParser {
 		return ParseResult.builder()
 				.points(points)
 				.distanceM(distanceM > 0 ? distanceM : null)
-				.ascentM(ascentM > 0 ? ascentM : null)
-				.descentM(descentM > 0 ? descentM : null)
+				.ascentM(climb.ascentM())
+				.descentM(climb.descentM())
 				.startTime(startTime)
 				.endTime(endTime)
 				.durationS(durationS)

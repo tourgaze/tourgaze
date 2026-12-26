@@ -13,6 +13,8 @@ export type TrackPoint = {
   speedMs: number | null
   cadence?: number | null
   power?: number | null
+  /** Seconds since the start; missing if the file has no times. */
+  t?: number | null
   rawIdx?: number | null
 }
 /** Columnar raw per-point channels for the ride-raw page (GET .../raw). Each
@@ -53,8 +55,12 @@ export async function getActivities(): Promise<ActivitySummary[]> {
   return data as ActivitySummary[]
 }
 
+// Up to 1.6.1 browsers were told to keep tracks for a year; ask whether the copy
+// is still the current one (304 if it is).
+const REVALIDATE: RequestInit = { cache: 'no-cache' }
+
 export async function getTrack(id: string): Promise<TrackPoint[]> {
-  const r = await fetch(`/api/activities/${id}/track`)
+  const r = await fetch(`/api/activities/${id}/track`, REVALIDATE)
   if (!r.ok) throw new Error(`HTTP ${r.status}`)
   return r.json()
 }
@@ -63,7 +69,7 @@ export async function getChartTrack(id: string): Promise<TrackPoint[]> {
   if (chartEndpointAvailable === false) {
     return getTrack(id)
   }
-  const r = await fetch(`/api/activities/${id}/track/chart`)
+  const r = await fetch(`/api/activities/${id}/track/chart`, REVALIDATE)
   if (r.status === 404) {
     chartEndpointAvailable = false
     return getTrack(id)

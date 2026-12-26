@@ -14,6 +14,9 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * frontend can keep map-cursor and chart-cursor in the same index space.
  * {@code @JsonInclude(NON_NULL)} omits rawIdx from the full-resolution cache
  * to avoid bloating it.
+ * {@code t} is the time of the point in seconds since the start of the track.
+ * Devices don't record every second, so the index says nothing about time;
+ * null if the source file has no times.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record TrackPointDto(
@@ -24,11 +27,12 @@ public record TrackPointDto(
         Double speedMs,
         Integer cadence,
         Integer power,
+        Double t,
         Integer rawIdx
 ) {
     /** Convenience constructor for the full-resolution cache (no rawIdx). */
     public TrackPointDto(double lat, double lon, Double altM, Integer hr, Double speedMs,
-            Integer cadence, Integer power) {
-        this(lat, lon, altM, hr, speedMs, cadence, power, null);
+            Integer cadence, Integer power, Double t) {
+        this(lat, lon, altM, hr, speedMs, cadence, power, t, null);
     }
 }

@@ -1,6 +1,7 @@
 import { computed, type Ref } from 'vue'
 import type { TrackPoint, User } from '@/api/client'
 import { tr } from '@/i18n'
+import { pointSeconds } from '@/lib/trackTime'
 
 export type HrZone = {
   index: 1 | 2 | 3 | 4 | 5
@@ -83,17 +84,17 @@ export function zoneFor(bpm: number, zones: HrZone[]): number | null {
 
 /**
  * Time spent in each zone, in seconds.
- * FIT files are typically sampled at 1 Hz, so we treat each point ≈ 1 second.
+ * Each point counts for the time since the one before it, see pointSeconds.
  * Returns [Z1, Z2, Z3, Z4, Z5] seconds. Below-Z1 / no-HR samples are ignored.
  */
 export function timeInZone(points: TrackPoint[] | null | undefined, zones: HrZone[]): number[] {
   const out = [0, 0, 0, 0, 0]
   if (!points?.length) return out
-  for (const p of points) {
-    if (p.hr == null) continue
-    const z = zoneFor(p.hr, zones)
-    if (z != null) out[z - 1] += 1
-  }
+  const seconds = pointSeconds(points)
+  points.forEach((p, i) => {
+    const z = p.hr == null ? null : zoneFor(p.hr, zones)
+    if (z != null) out[z - 1] += seconds[i]
+  })
   return out
 }
 

@@ -48,8 +48,6 @@ import io.github.tourgaze.util.Geo;
 @Component
 public class KmzParser implements TrackFileParser {
 
-	private static final double ASCENT_NOISE_M = 1.0;
-
 	@Override
 	public boolean supports(String format) {
 		return "kmz".equalsIgnoreCase(format) || "kml".equalsIgnoreCase(format);
@@ -69,20 +67,14 @@ public class KmzParser implements TrackFileParser {
 			throw new IllegalArgumentException("KML/KMZ file contains no track points");
 		}
 
-		double distanceM = 0, ascentM = 0, descentM = 0, maxSpeedMs = 0;
-		Double prevLat = null, prevLon = null, prevEle = null;
+		double distanceM = 0, maxSpeedMs = 0;
+		Double prevLat = null, prevLon = null;
+		ElevationGain climb = new ElevationGain();
 		Instant prevTime = null;
 		for (TrackPoint p : points) {
 			if (prevLat != null) {
 				double seg = Geo.distanceM(prevLat, prevLon, p.lat(), p.lon());
 				distanceM += seg;
-				if (prevEle != null && p.altM() != null) {
-					double climb = p.altM() - prevEle;
-					if (climb > ASCENT_NOISE_M)
-						ascentM += climb;
-					else if (climb < -ASCENT_NOISE_M)
-						descentM += -climb;
-				}
 				if (prevTime != null && p.time() != null) {
 					double dt = (p.time().toEpochMilli() - prevTime.toEpochMilli()) / 1000.0;
 					if (dt > 0)
@@ -91,7 +83,7 @@ public class KmzParser implements TrackFileParser {
 			}
 			prevLat = p.lat();
 			prevLon = p.lon();
-			prevEle = p.altM();
+			climb.add(p.altM());
 			prevTime = p.time();
 		}
 
@@ -120,8 +112,8 @@ public class KmzParser implements TrackFileParser {
 		return ParseResult.builder()
 				.points(points)
 				.distanceM(distanceM > 0 ? distanceM : null)
-				.ascentM(ascentM > 0 ? ascentM : null)
-				.descentM(descentM > 0 ? descentM : null)
+				.ascentM(climb.ascentM())
+				.descentM(climb.descentM())
 				.startTime(startTime)
 				.endTime(endTime)
 				.durationS(durationS)
