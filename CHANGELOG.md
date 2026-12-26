@@ -9,8 +9,10 @@ All notable changes to TourGaze are documented here. Format loosely follows
 - **German and Kurdish interface** — TourGaze now follows the language of your browser: English, German or Kurdish (Kurmancî); pick another one in Settings → Language ([#4](https://github.com/tourgaze/tourgaze/issues/4)). Numbers, dates, weather, the built-in sports and event types and the map buttons follow it too. Not translated yet: messages from the server and the names of the built-in base maps. The language of place names stays a setting of its own.
 - **Kurdish and German are first drafts** — no native speaker has checked the Kurdish texts yet. Corrections are welcome on [Weblate](https://hosted.weblate.org/projects/tourgaze/app/), without any programming.
 - **Your language** — every language is one text file, without any programming; see [Translations](CONTRIBUTING.md#translations).
+- **User guide: searching and tags** — [every filter with examples](doc/search.md) and [how tags work](doc/tags.md) ([#3](https://github.com/tourgaze/tourgaze/issues/3)). The new **?** in the search field opens it.
 
 ### Fixed
+- **Search understood only the last filter** — typing `sport:cycling year:2020` and pressing Enter found nothing, because only `year:2020` became a filter. Now everything you type counts, names in quotes work (`gear:"Race Bike"`, with suggestions while typing), and `event:` also finds events by the name shown in the app.
 - **Library export broke off** — if a ride existed as both `.fit` and `.gpx` under the same name, "Export" (Settings → Storage) stopped at the second one and left a damaged ZIP. Both now get their own name.
 
 ### Changed

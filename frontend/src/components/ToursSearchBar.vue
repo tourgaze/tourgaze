@@ -9,10 +9,12 @@
  * facet under the caret, Backspace on an empty input to pop the last chip.
  */
 import { ref, computed, watch, nextTick } from 'vue'
-import { Search, X, Tag as TagIcon, Bike, Calendar, MapPin, Flag, Gauge } from '@lucide/vue'
+import { CircleQuestionMark, Search, X, Tag as TagIcon, Bike, Calendar, MapPin, Flag, Gauge } from '@lucide/vue'
 import { onClickOutside } from '@vueuse/core'
 import type { useTourSearch } from '@/composables/useTourSearch'
 import { useListNavigation } from '@/composables/useListNavigation'
+
+const HELP_URL = 'https://github.com/tourgaze/tourgaze/blob/main/doc/search.md'
 
 const props = defineProps<{ search: ReturnType<typeof useTourSearch> }>()
 const emit = defineEmits<{ focusResults: [] }>()
@@ -79,8 +81,8 @@ function onKeydown(e: KeyboardEvent) {
   }
   if (e.key === 'Enter') {
     e.preventDefault()
-    // No highlighted suggestion → commit whatever facet the caret is on.
-    if (!s.commitTrigger()) open.value = false
+    // No highlighted suggestion → commit all facets in the input.
+    if (!s.commitTyped()) open.value = false
     return
   }
   if (e.key === 'Escape') { open.value = false; activeIndex.value = -1 }
@@ -139,6 +141,10 @@ function chipIcon(field: string) {
       >
         <X :size="12" />
       </button>
+      <a :href="HELP_URL" target="_blank" rel="noopener" class="text-muted-fg hover:text-foreground shrink-0"
+        :title="$t('tours.searchHelp')" :aria-label="$t('tours.searchHelp')" @click.stop>
+        <CircleQuestionMark :size="12" />
+      </a>
     </div>
 
     <!-- Autocomplete dropdown -->
