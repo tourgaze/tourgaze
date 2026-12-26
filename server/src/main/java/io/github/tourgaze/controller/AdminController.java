@@ -232,13 +232,13 @@ public class AdminController {
         // to plain strings) so the post-return streaming never touches a closed session.
         record Item(String name, String sf, byte[] meta, java.util.List<String> mediaNames) {}
         java.util.List<Item> items = new java.util.ArrayList<>();
-        java.util.Set<String> used = new java.util.HashSet<>();
+        java.util.Set<String> usedBases = new java.util.HashSet<>();
         for (var a : activityRepo.findAll()) {
             String sf = a.getSourceFilename();
             if (!Files.exists(storage.storeFileOnDisk(sf))) continue;
             String orig = (a.getOriginalFilename() != null && !a.getOriginalFilename().isBlank())
                     ? a.getOriginalFilename() : sf;
-            String name = uniqueName(orig, used);
+            String name = uniqueName(orig, usedBases);
             byte[] meta;
             try {
                 meta = objectMapper.writerWithDefaultPrettyPrinter()
@@ -285,19 +285,18 @@ public class AdminController {
 
 	/**
 	 * Disambiguate duplicate original filenames by inserting _2, _3, … before the
-	 * extension.
+	 * extension. The part before the extension has to be unique, not just the whole
+	 * name: sidecar and media folder are named after it, so ride.fit and ride.gpx
+	 * would clash. Case is ignored because Windows unzips into one file otherwise.
 	 */
-	private static String uniqueName(String name, java.util.Set<String> used) {
-		if (used.add(name))
-			return name;
+	static String uniqueName(String name, java.util.Set<String> usedBases) {
 		int dot = name.lastIndexOf('.');
 		String base = dot > 0 ? name.substring(0, dot) : name;
 		String ext = dot > 0 ? name.substring(dot) : "";
-		for (int i = 2;; i++) {
-			String candidate = base + "_" + i + ext;
-			if (used.add(candidate))
-				return candidate;
-		}
+		String candidate = base;
+		for (int i = 2; !usedBases.add(candidate.toLowerCase(java.util.Locale.ROOT)); i++)
+			candidate = base + "_" + i;
+		return candidate + ext;
 	}
 
 	/**
