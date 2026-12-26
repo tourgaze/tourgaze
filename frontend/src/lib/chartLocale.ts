@@ -1,19 +1,12 @@
 import { registerLocale } from 'echarts/core'
-import { uiLanguage } from '@/i18n'
-
-const names = (count: number, options: Intl.DateTimeFormatOptions, date: (i: number) => Date) => {
-  const format = new Intl.DateTimeFormat(uiLanguage, options)
-  return Array.from({ length: count }, (_, i) => format.format(date(i)))
-}
-const month = (i: number) => new Date(2026, i, 1)
-const weekday = (i: number) => new Date(2026, 1, 1 + i) // 1 February 2026 is a Sunday
+import { monthNames, weekdayNames } from '@/i18n/dates'
 
 registerLocale('ui', {
   time: {
-    month: names(12, { month: 'long' }, month),
-    monthAbbr: names(12, { month: 'short' }, month),
-    dayOfWeek: names(7, { weekday: 'long' }, weekday),
-    dayOfWeekAbbr: names(7, { weekday: 'short' }, weekday),
+    month: monthNames('long'),
+    monthAbbr: monthNames('short'),
+    dayOfWeek: weekdayNames('long'),
+    dayOfWeekAbbr: weekdayNames('short'),
   },
 } as Parameters<typeof registerLocale>[1])
 

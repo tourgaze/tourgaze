@@ -2,18 +2,13 @@
 // into every view. (Genuinely one-off / divergent formats stay local to their
 // component: sub-km distances, byte sizes, coordinates, HR-zone ranges, etc.)
 
-import { formatLocale, tr, uiLanguage } from '@/i18n'
+import { formatLocale, tr } from '@/i18n'
+import { formatDate } from '@/i18n/dates'
 
 /** A number in the user's notation, "12.3" or "12,3"; without digits as precise as it is. Null → "—". */
 export function fmtNum(v: number | null | undefined, digits?: number): string {
   if (v == null) return '—'
   return v.toLocaleString(formatLocale, { useGrouping: false, minimumFractionDigits: digits, maximumFractionDigits: digits })
-}
-
-/** "Jan" … "Dec" in the language of the interface. */
-export function shortMonthNames(): string[] {
-  const month = new Intl.DateTimeFormat(uiLanguage, { month: 'short' })
-  return Array.from({ length: 12 }, (_, m) => month.format(new Date(2026, m, 1)))
 }
 
 /** Ride duration as hours+minutes: "1h 23m" / "23m" / "0m". Null → "—". */
@@ -34,7 +29,7 @@ export function fmtClock(sec: number | null | undefined): string {
 /** Date + time, locale-aware: "05 Jun 2024, 14:30". Null → "—". */
 export function fmtDateTime(iso: string | null | undefined): string {
   if (!iso) return '—'
-  return new Date(iso).toLocaleString(formatLocale, {
+  return formatDate(iso, {
     day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
   })
 }

@@ -21,7 +21,8 @@ import { useHrZones } from '@/composables/useHrZones'
 import { useRaceCompare } from '@/composables/useRaceCompare'
 import { VIEWER_LAYOUT_SLOT, autoLayoutRef } from '@/composables/useLayoutState'
 import { fmtNum } from '@/lib/format'
-import { formatLocale, tr, uiLanguage } from '@/i18n'
+import { tr } from '@/i18n'
+import { formatDate, relativeDay } from '@/i18n/dates'
 import RichText from '@/components/RichText.vue'
 
 const props = defineProps<{ activityId: string | null; showNearbyTours?: boolean; showPhotos?: boolean; showHighlights?: boolean }>()
@@ -370,18 +371,6 @@ const {
   aheadOf, behindOf, barMagPct, gapVsYouText, gapColor, hrColor, hrOf, raceMaxIndex,
 } = useRaceCompare({ activityId, rawPoints, activity, isPlaying })
 
-// "yesterday" / "2 months ago" / "one year ago" — a human-friendly age for the
-// compare picker (more useful than a raw GPS-overlap %). Picks the coarsest unit
-// that fits and lets Intl phrase it ("last year", "today", …).
-const REL_TIME = new Intl.RelativeTimeFormat(uiLanguage, { numeric: 'auto' })
-function relativeDay(iso?: string | null): string {
-  if (!iso) return ''
-  const days = Math.round((new Date(iso).getTime() - Date.now()) / 86_400_000)
-  if (Math.abs(days) < 7) return REL_TIME.format(days, 'day')
-  if (Math.abs(days) < 30) return REL_TIME.format(Math.round(days / 7), 'week')
-  if (Math.abs(days) < 365) return REL_TIME.format(Math.round(days / 30), 'month')
-  return REL_TIME.format(Math.round(days / 365), 'year')
-}
 // "Follow cursor" — lifted from ActivityMap so the playback toolbar can host
 // the toggle. The map watches this and re-snaps to the rider on a true
 // transition; while false the user can pan/zoom freely without the camera
@@ -1048,10 +1037,10 @@ const activeColorLabel = computed(() =>
                    tag). The relative day sits next to it for context. -->
               <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded whitespace-nowrap tabular-nums"
                 :class="s.matchType === 'tag' ? 'bg-slate-500/20 text-slate-400' : 'bg-emerald-500/20 text-emerald-500'"
-                :title="(s.startTime ? new Date(s.startTime).toLocaleDateString(formatLocale) : '') + (s.matchType === 'tag' ? ' · ' + $t('viewer.tagMatch') : ' · ' + $t('viewer.gpsOverlap', { percent: Math.round(s.score * 100) }))">
+                :title="(s.startTime ? formatDate(s.startTime) : '') + (s.matchType === 'tag' ? ' · ' + $t('viewer.tagMatch') : ' · ' + $t('viewer.gpsOverlap', { percent: Math.round(s.score * 100) }))">
                 {{ s.matchType === 'tag' ? $t('viewer.tag') : Math.round(s.score * 100) + '%' }}
               </span>
-              <span class="text-[9px] text-muted-fg whitespace-nowrap">{{ relativeDay(s.startTime) }}</span>
+              <span class="text-[9px] text-muted-fg whitespace-nowrap">{{ s.startTime ? relativeDay(s.startTime) : '' }}</span>
             </span>
             <!-- Racing: a bar anchored at the CELL CENTRE (= You). Ahead grows it
                  right, behind grows it left; length scales to the field. Fill is
@@ -1095,7 +1084,7 @@ const activeColorLabel = computed(() =>
                 </span>
               </span>
               <span class="shrink-0 text-[10px] text-muted-fg">
-                {{ s.startTime ? new Date(s.startTime).toLocaleDateString(formatLocale) : '' }}
+                {{ s.startTime ? formatDate(s.startTime) : '' }}
                 <template v-if="s.distanceKm"> · {{ fmtNum(s.distanceKm, 1) }} km</template>
               </span>
             </span>

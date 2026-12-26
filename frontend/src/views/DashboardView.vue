@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { fmtDuration, fmtNum, shortMonthNames } from '@/lib/format'
+import { fmtDuration, fmtNum } from '@/lib/format'
 import { computed } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import VChart from 'vue-echarts'
@@ -12,6 +12,7 @@ import { Ruler, Mountain, Timer, Activity as ActivityIcon, TrendingUp, Heart, Cl
 import { weatherLabel } from '@/composables/weatherIcon'
 import { gearTypeName, sportName } from '@/lib/builtinNames'
 import { formatLocale, tr } from '@/i18n'
+import { formatDate, monthNames as namesOfMonths } from '@/i18n/dates'
 
 use([CanvasRenderer, BarChart, PieChart, GridComponent, TooltipComponent, LegendComponent, TitleComponent])
 
@@ -103,7 +104,7 @@ const perSportChart = computed(() => {
 
 // ── Per-month bar for this year ─────────────────────────────────────────────
 const perMonthChart = computed(() => {
-  const monthNames = shortMonthNames()
+  const monthNames = namesOfMonths('short')
   const values = new Array(12).fill(0)
   for (const a of yearItems.value) {
     if (!a.startTime) continue
@@ -159,7 +160,7 @@ const perGearChart = computed(() => {
 })
 
 function fmtDate(iso: string | null) {
-  return iso ? new Date(iso).toLocaleDateString(formatLocale, { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
+  return iso ? formatDate(iso, { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
 }
 function groupedNumber(v: number) { return v.toLocaleString(formatLocale) }
 function fmtKm(v: number) { return fmtNum(v, 0) + ' km' }

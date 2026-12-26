@@ -44,12 +44,15 @@ The interface texts are in `frontend/src/i18n/locales/`, one file per language.
 `en.json` is the source; a text missing from another file appears in English, so an
 unfinished translation is welcome too.
 
-**Improve a language:** edit its file on GitHub and open a pull request.
+**Improve or add a language:** the easiest way is
+[Weblate](https://hosted.weblate.org/projects/tourgaze/app/), in the browser and without
+any programming. The German and Kurdish (Kurmancî) texts are first drafts, so
+corrections by native speakers are very welcome.
 
-**Add a language:** copy `en.json` to a file named by the language code (`fr.json`,
-`pt_BR.json`, `kmr.json` for Kurmancî, `ckb.json` for Soranî) and translate the values,
-not the keys. That's all: TourGaze finds the file by itself and offers the language in
-Settings → Language.
+**Or on GitHub:** edit the file of the language and open a pull request. For a new
+language copy `en.json` to a file named by the language code (`fr.json`, `pt_BR.json`,
+`ckb.json` for Soranî) and translate the values, not the keys. That's all: TourGaze finds
+the file by itself and offers the language in Settings → Language.
 
 What to keep in mind:
 

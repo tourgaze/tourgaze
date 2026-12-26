@@ -11,7 +11,8 @@ import { LineChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent } from 'echarts/components'
 import VChart from 'vue-echarts'
 import { chartInitOptions } from '@/lib/chartLocale'
-import { formatLocale, tr } from '@/i18n'
+import { tr } from '@/i18n'
+import { formatDate } from '@/i18n/dates'
 import { fmtNum } from '@/lib/format'
 
 use([CanvasRenderer, LineChart, GridComponent, TooltipComponent])
@@ -52,7 +53,7 @@ const weightOption = computed(() => ({
     trigger: 'axis',
     formatter: (p: any) => {
       const it = p[0]
-      return `${new Date(it.value[0]).toLocaleDateString(formatLocale)}<br/><b>${fmtNum(it.value[1])} kg</b>`
+      return `${formatDate(it.value[0])}<br/><b>${fmtNum(it.value[1])} kg</b>`
     },
     backgroundColor: 'rgba(255,255,255,0.96)', borderColor: '#e5e7eb',
     textStyle: { color: '#374151', fontSize: 11 },
