@@ -13,6 +13,9 @@ All notable changes to TourGaze are documented here. Format loosely follows
 
 ### Fixed
 - **Search understood only the last filter** — typing `sport:cycling year:2020` and pressing Enter found nothing, because only `year:2020` became a filter. Now everything you type counts, names in quotes work (`gear:"Race Bike"`, with suggestions while typing), and `event:` also finds events by the name shown in the app.
+- **Wrong numbers in the Stats tab** — every recorded point counted as one second, but most devices record only every few seconds. A ride of 2:50 h showed 46 minutes and 60 km/h. Moving time, average speed, heart-rate zones, training load, estimated power and best efforts now use the recorded time and leave pauses out. Climb was close to 0 m and VAM mostly missing; both are right now, and the steepest grade is measured over 100 m instead of a single noisy step. Nothing to do on your side: the numbers are worked out anew when you open a ride.
+- **Ghost race was unfair** — a ride recorded less often looked faster. All riders now run on the same riding time.
+- **Climb of KMZ/KML rides** — on import only a part was counted, for example 71 m instead of 249 m. Rides you already imported keep their old value until you import them again.
 - **Library export broke off** — if a ride existed as both `.fit` and `.gpx` under the same name, "Export" (Settings → Storage) stopped at the second one and left a damaged ZIP. Both now get their own name.
 
 ### Changed
