@@ -6,8 +6,8 @@ test('gear: facet filters the Tours list by gear name', async ({ page, request }
   // Create gear and attach it to the first activity.
   const gear = await (await request.post(`${API}/gear`, { data: { name: 'HiBike Test', type: 'bike' } })).json()
   const acts = await (await request.get(`${API}/activities`)).json()
-  test.skip(acts.length < 1 || !acts[0].name, 'need a named activity')
-  const act = acts[0]
+  test.skip(!acts[0]?.name, 'need a named activity')
+  const act = acts[0]   // the newest: its month is open in the list
   const origGear = act.gearId ?? null
   await request.patch(`${API}/activities/${act.id}`, { data: { gearId: gear.id } })
 
